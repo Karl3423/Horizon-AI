@@ -1,0 +1,28 @@
+{
+  "name": "@horizon/auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@horizon/application": "workspace:*",
+    "@horizon/shared-config": "workspace:*",
+    "@horizon/shared-utils": "workspace:*",
+    "@simplewebauthn/server": "^11.0.0",
+    "argon2": "^0.41.1",
+    "jose": "^5.9.6"
+  },
+  "devDependencies": {
+    "@horizon/tsconfig": "workspace:*",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

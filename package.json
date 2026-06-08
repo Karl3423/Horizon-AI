@@ -1,0 +1,42 @@
+{
+  "name": "horizon-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Horizon AI — Autonomous Multi-Agent Platform",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
+    "test:e2e": "turbo run test:e2e",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "db:generate": "pnpm --filter @horizon/database db:generate",
+    "db:migrate": "pnpm --filter @horizon/database db:migrate",
+    "db:seed": "pnpm --filter @horizon/database db:seed",
+    "db:studio": "pnpm --filter @horizon/database db:studio",
+    "docker:up": "docker compose -f infra/docker-compose.yml up -d",
+    "docker:down": "docker compose -f infra/docker-compose.yml down",
+    "docker:logs": "docker compose -f infra/docker-compose.yml logs -f",
+    "sandbox:build": "docker build -t horizon-sandbox-base:latest infra/docker/sandbox-base",
+    "prepare": "lefthook install || true"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@changesets/cli": "^2.27.9",
+    "@types/node": "^22.10.2",
+    "lefthook": "^1.10.0",
+    "tsup": "^8.3.5",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

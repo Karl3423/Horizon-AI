@@ -1,0 +1,51 @@
+{
+  "title": "Horizon AI — Overview",
+  "uid": "horizon-overview",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Tasks in flight",
+      "targets": [{ "expr": "horizon_tasks_in_flight" }],
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Active sandboxes",
+      "targets": [{ "expr": "horizon_sandboxes_active" }],
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "HTTP RPS",
+      "targets": [{ "expr": "sum(rate(horizon_http_requests_total[1m])) by (status)" }],
+      "gridPos": { "x": 8, "y": 0, "w": 16, "h": 8 }
+    },
+    {
+      "id": 4,
+      "type": "heatmap",
+      "title": "Tool duration",
+      "targets": [{ "expr": "sum(rate(horizon_tool_duration_seconds_bucket[5m])) by (le, tool)" }],
+      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 8 }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "AI cost (USD/min)",
+      "targets": [{ "expr": "sum(rate(horizon_ai_cost_usd_total[1m])) by (provider, model)" }],
+      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "AI tokens",
+      "targets": [{ "expr": "sum(rate(horizon_ai_tokens_total[1m])) by (provider, kind)" }],
+      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 }
+    }
+  ]
+}

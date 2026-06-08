@@ -1,0 +1,378 @@
+// Horizon AI — Prisma Schema
+//
+// Aggregates: User, Chat, Task, AgentExecution, File, Memory.
+// All cross-aggregate references via stable IDs (ULID), no eager FKs
+// where it would break aggregate isolation. JSONB for plan/result blobs.
+// pgvector enabled for `Memory.embedding` (RAG).
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions", "fullTextSearchPostgres"]
+  output          = "./generated/client"
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector, pgcrypto, pg_trgm]
+}
+
+// ─── Users & Auth ────────────────────────────────────────────────
+
+enum Role {
+  user
+  admin
+  system
+}
+
+model User {
+  id             String   @id // ULID with prefix usr_
+  email          String   @unique
+  hashedPassword String?
+  displayName    String?
+  role           Role     @default(user)
+  isActive       Boolean  @default(true)
+  emailVerified  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  chats           Chat[]
+  tasks           Task[]
+  files           File[]
+  memories        Memory[]
+  preferences     UserPreference[]
+  sessions        Session[]
+  refreshTokens   RefreshToken[]
+  webauthnCreds   WebauthnCredential[]
+  auditLogs       AuditLog[]
+  horizonContexts HorizonContextCache[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model Session {
+  id           String   @id
+  userId       String
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+  lastSeenAt   DateTime @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model RefreshToken {
+  id          String    @id
+  userId      String
+  tokenHash   String    @unique
+  parentId    String?
+  family      String
+  issuedAt    DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  ipAddress   String?
+  userAgent   String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([family])
+  @@map("refresh_tokens")
+}
+
+model WebauthnCredential {
+  id              String   @id
+  userId          String
+  credentialId    Bytes    @unique
+  publicKey       Bytes
+  counter         BigInt   @default(0)
+  transports      String[]
+  createdAt       DateTime @default(now())
+  lastUsedAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("webauthn_credentials")
+}
+
+model UserPreference {
+  userId    String
+  key       String
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@map("user_preferences")
+}
+
+// ─── Chats & Messages ────────────────────────────────────────────
+
+enum MessageRole {
+  user
+  assistant
+  system
+  tool
+}
+
+model Chat {
+  id            String    @id
+  ownerId       String
+  title         String
+  archived      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastMessageAt DateTime?
+
+  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  messages Message[]
+  tasks    Task[]
+
+  @@index([ownerId, lastMessageAt(sort: Desc)])
+  @@map("chats")
+}
+
+model Message {
+  id        String      @id
+  chatId    String
+  role      MessageRole
+  content   Json
+  taskId    String?
+  createdAt DateTime    @default(now())
+
+  chat        Chat                @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  task        Task?               @relation(fields: [taskId], references: [id])
+  attachments MessageAttachment[]
+
+  @@index([chatId, createdAt])
+  @@map("messages")
+}
+
+model MessageAttachment {
+  messageId String
+  fileId    String
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  file    File    @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, fileId])
+  @@map("message_attachments")
+}
+
+// ─── Tasks, Plans, Steps ─────────────────────────────────────────
+
+enum TaskStatus {
+  pending
+  planning
+  running
+  validating
+  completed
+  failed
+  cancelled
+}
+
+enum StepStatus {
+  pending
+  running
+  succeeded
+  failed
+  skipped
+}
+
+model Task {
+  id           String     @id
+  userId       String
+  chatId       String?
+  goal         String
+  mode         String     @default("task")
+  workspaceDir String?
+  deliverables Json       @default("[]")
+  status       TaskStatus @default(pending)
+  planJson     Json?
+  result       Json?
+  errorMessage String?
+  warningMessage String?
+  modelHint    String?
+  context      Json?
+  createdAt    DateTime   @default(now())
+  startedAt    DateTime?
+  completedAt  DateTime?
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chat             Chat?             @relation(fields: [chatId], references: [id], onDelete: SetNull)
+  steps            TaskStep[]
+  agentExecutions  AgentExecution[]
+  messages         Message[]
+  generatedFiles   TaskFile[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status])
+  @@map("tasks")
+}
+
+model TaskStep {
+  id           String     @id
+  taskId       String
+  index        Int
+  description  String
+  toolId       String?
+  input        Json?
+  output       Json?
+  status       StepStatus @default(pending)
+  errorMessage String?
+  startedAt    DateTime?
+  completedAt  DateTime?
+
+  task           Task            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  toolExecutions ToolExecution[]
+
+  @@unique([taskId, index])
+  @@index([status])
+  @@map("task_steps")
+}
+
+model TaskFile {
+  taskId String
+  fileId String
+  kind   String   @default("output")
+  createdAt DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  file File @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, fileId])
+  @@map("task_files")
+}
+
+// ─── Agent & Tool Executions ─────────────────────────────────────
+
+model AgentExecution {
+  id          String   @id
+  taskId      String
+  agentType   String
+  input       Json
+  output      Json?
+  durationMs  Int?
+  tokensUsed  Int?
+  costUsd     Decimal? @db.Decimal(12, 6)
+  errorMessage String?
+  createdAt   DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@map("agent_executions")
+}
+
+model ToolExecution {
+  id          String   @id
+  stepId      String
+  toolId      String
+  sandboxId   String?
+  exitCode    Int?
+  stdout      String?
+  stderr      String?
+  durationMs  Int?
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+
+  step TaskStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@index([stepId])
+  @@index([toolId])
+  @@map("tool_executions")
+}
+
+// ─── Files ───────────────────────────────────────────────────────
+
+model File {
+  id          String   @id
+  ownerId     String
+  name        String
+  mime        String
+  sizeBytes   BigInt
+  sha256      String   @db.Char(64)
+  storageKey  String
+  isPublic    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  owner             User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  messageUses       MessageAttachment[]
+  taskUses          TaskFile[]
+
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@index([sha256])
+  @@map("files")
+}
+
+// ─── Memory (pgvector) ───────────────────────────────────────────
+
+enum MemoryType {
+  session
+  chat
+  task
+  knowledge
+  preference
+}
+
+model Memory {
+  id        String     @id
+  userId    String
+  type      MemoryType
+  content   String
+  metadata  Json?
+  // Vector handled via raw SQL — column added in migration.
+  // embedding vector(1536)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("memories")
+}
+
+// ─── Horizon Context Cache ───────────────────────────────────────
+
+model HorizonContextCache {
+  userId       String
+  providerName String
+  payload      Json
+  expiresAt    DateTime
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, providerName])
+  @@index([expiresAt])
+  @@map("horizon_context_cache")
+}
+
+// ─── Audit Log ───────────────────────────────────────────────────
+
+model AuditLog {
+  id           String   @id
+  userId       String?
+  action       String
+  resourceType String
+  resourceId   String?
+  metadata     Json?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([resourceType, resourceId])
+  @@map("audit_logs")
+}

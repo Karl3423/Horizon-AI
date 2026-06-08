@@ -1,0 +1,11 @@
+{
+  "name": "@horizon/tsconfig",
+  "version": "0.1.0",
+  "private": true,
+  "files": [
+    "base.json",
+    "library.json",
+    "node.json",
+    "nextjs.json"
+  ]
+}
