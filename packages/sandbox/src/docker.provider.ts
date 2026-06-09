@@ -1,14 +1,9 @@
-import { mkdir, readFile, rm, stat, writeFile, readdir } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { PassThrough, Readable, type Writable } from 'node:stream';
+import { PassThrough, type Readable, type Writable } from 'node:stream';
+import { AppError, type SandboxId, TimeoutError, newSandboxId } from '@horizon/shared-utils';
 import Docker, { type Container } from 'dockerode';
 import tar from 'tar-stream';
-import {
-  AppError,
-  newSandboxId,
-  TimeoutError,
-  type SandboxId,
-} from '@horizon/shared-utils';
 import type {
   ExecOptions,
   ExecResult,
@@ -44,11 +39,7 @@ export class DockerSandboxProvider implements SandboxProvider {
 
   constructor(private readonly cfg: DockerProviderConfig) {
     this.docker = new Docker(
-      cfg.socketPath
-        ? { socketPath: cfg.socketPath }
-        : cfg.host
-          ? parseDockerHost(cfg.host)
-          : {},
+      cfg.socketPath ? { socketPath: cfg.socketPath } : cfg.host ? parseDockerHost(cfg.host) : {},
     );
   }
 
@@ -265,7 +256,11 @@ class DockerSandbox implements Sandbox {
     const stderrSink = new PassThrough();
     stdoutSink.on('data', (c: Buffer) => stdoutBuf.push(c));
     stderrSink.on('data', (c: Buffer) => stderrBuf.push(c));
-    this.container.modem.demuxStream(stream, stdoutSink as unknown as Writable, stderrSink as unknown as Writable);
+    this.container.modem.demuxStream(
+      stream,
+      stdoutSink as unknown as Writable,
+      stderrSink as unknown as Writable,
+    );
 
     if ('end' in stream && typeof stream.end === 'function') {
       const payload = hasStdin
@@ -336,7 +331,9 @@ class DockerSandbox implements Sandbox {
     });
   }
 
-  async listFiles(subdir = '.'): Promise<readonly { name: string; sizeBytes: number; isDir: boolean }[]> {
+  async listFiles(
+    subdir = '.',
+  ): Promise<readonly { name: string; sizeBytes: number; isDir: boolean }[]> {
     const dir = path.join(this.workspaceDir, subdir);
     try {
       const entries = await readdir(dir, { withFileTypes: true });
@@ -366,7 +363,11 @@ class DockerSandbox implements Sandbox {
     })) as unknown as Readable;
     const stdoutSink = new PassThrough();
     const stderrSink = new PassThrough();
-    this.container.modem.demuxStream(stream, stdoutSink as unknown as Writable, stderrSink as unknown as Writable);
+    this.container.modem.demuxStream(
+      stream,
+      stdoutSink as unknown as Writable,
+      stderrSink as unknown as Writable,
+    );
 
     const queue: LogChunk[] = [];
     const waiters: Array<() => void> = [];

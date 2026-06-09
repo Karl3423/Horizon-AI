@@ -1,8 +1,7 @@
-import { Ollama } from 'ollama';
 import { UpstreamError } from '@horizon/shared-utils';
+import { Ollama } from 'ollama';
 import type {
   Capability,
-  ChatMessage,
   CompletionChunk,
   CompletionRequest,
   EmbeddingRequest,
@@ -48,7 +47,10 @@ export class OllamaProvider implements ModelProvider {
       stream: true,
       messages: req.messages.map((m) => ({
         role: m.role,
-        content: typeof m.content === 'string' ? m.content : m.content.map((p) => (p.type === 'text' ? p.text : '')).join(''),
+        content:
+          typeof m.content === 'string'
+            ? m.content
+            : m.content.map((p) => (p.type === 'text' ? p.text : '')).join(''),
       })),
       options: {
         ...(req.temperature !== undefined && { temperature: req.temperature }),

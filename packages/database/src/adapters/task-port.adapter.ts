@@ -1,9 +1,16 @@
 import type { TaskRepositoryPort } from '@horizon/application';
-import { Plan, Step, Task, type Deliverable, type TaskMode } from '@horizon/domain';
+import { type Deliverable, Plan, Step, Task, type TaskMode } from '@horizon/domain';
 import type { ChatId, StepId, TaskId, UserId } from '@horizon/shared-utils';
-import type { Prisma, PrismaClient } from '../client.js';
+import { Prisma, type PrismaClient } from '../client.js';
 
-type TaskStatus = 'pending' | 'planning' | 'running' | 'validating' | 'completed' | 'failed' | 'cancelled';
+type TaskStatus =
+  | 'pending'
+  | 'planning'
+  | 'running'
+  | 'validating'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
 type StepStatus = 'pending' | 'running' | 'succeeded' | 'failed' | 'skipped';
 
 interface TaskRow {
@@ -52,7 +59,10 @@ export class TaskPortAdapter implements TaskRepositoryPort {
     return row ? toTask(row as unknown as TaskRow) : null;
   }
 
-  async listForUser(userId: UserId, opts: { limit?: number; cursor?: string } = {}): Promise<Task[]> {
+  async listForUser(
+    userId: UserId,
+    opts: { limit?: number; cursor?: string } = {},
+  ): Promise<Task[]> {
     const rows = await this.prisma.task.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
@@ -74,9 +84,9 @@ export class TaskPortAdapter implements TaskRepositoryPort {
       deliverables: (task.deliverables ?? []) as unknown as Prisma.InputJsonValue,
       status: task.status as TaskStatus,
       planJson,
-      context: (task.context ?? null) as Prisma.InputJsonValue | null,
+      context: task.context ? (task.context as Prisma.InputJsonValue) : Prisma.DbNull,
       modelHint: task.modelHint,
-      result: (task.result ?? null) as Prisma.InputJsonValue | null,
+      result: task.result ? (task.result as Prisma.InputJsonValue) : Prisma.DbNull,
       errorMessage: task.errorMessage,
       warningMessage: task.warningMessage,
       startedAt: task.startedAt,
@@ -96,8 +106,10 @@ export class TaskPortAdapter implements TaskRepositoryPort {
         index: step.props.index,
         description: step.props.description,
         toolId: step.props.toolCall?.toolId ?? null,
-        input: (step.props.toolCall?.input ?? null) as Prisma.InputJsonValue | null,
-        output: (step.props.output ?? null) as Prisma.InputJsonValue | null,
+        input: step.props.toolCall?.input
+          ? (step.props.toolCall.input as Prisma.InputJsonValue)
+          : Prisma.DbNull,
+        output: step.props.output ? (step.props.output as Prisma.InputJsonValue) : Prisma.DbNull,
         status: step.props.status as StepStatus,
         errorMessage: step.props.errorMessage,
         startedAt: step.props.startedAt,
@@ -118,7 +130,9 @@ function toTask(row: TaskRow): Task {
       taskId: row.id as TaskId,
       index: s.index,
       description: s.description,
-      toolCall: s.toolId ? { toolId: s.toolId, input: (s.input ?? {}) as Record<string, unknown> } : null,
+      toolCall: s.toolId
+        ? { toolId: s.toolId, input: (s.input ?? {}) as Record<string, unknown> }
+        : null,
       output: s.output,
       status: s.status as StepStatus,
       errorMessage: s.errorMessage,

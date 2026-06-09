@@ -1,4 +1,4 @@
-import type { ToolDescriptor, ToolCategory } from '@horizon/shared-types';
+import type { ToolCategory, ToolDescriptor } from '@horizon/shared-types';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import type { Tool } from './tool.js';
 

@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
 import { FileCard } from '@/components/files/FileCard';
+import { api } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
 type SourceFilter = 'all' | 'generated' | 'uploaded';
 
@@ -32,21 +32,18 @@ export default function FilesPage() {
             key={t.id}
             type="button"
             onClick={() => setSource(t.id)}
-            className={
-              'px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ' +
-              (source === t.id
+            className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+              source === t.id
                 ? 'border-primary text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground')
-            }
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
           >
             {t.label}
           </button>
         ))}
       </div>
 
-      {filesQuery.isLoading && (
-        <div className="text-sm text-muted-foreground">Loading…</div>
-      )}
+      {filesQuery.isLoading && <div className="text-sm text-muted-foreground">Loading…</div>}
 
       <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {filesQuery.data?.map((f) => (

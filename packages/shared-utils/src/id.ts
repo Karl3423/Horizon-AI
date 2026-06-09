@@ -38,10 +38,8 @@ export const newTaskId = (): TaskId => `tsk_${newUlid()}` as TaskId;
 export const newStepId = (): StepId => `stp_${newUlid()}` as StepId;
 export const newFileId = (): FileId => `fil_${newUlid()}` as FileId;
 export const newMemoryId = (): MemoryId => `mem_${newUlid()}` as MemoryId;
-export const newAgentExecutionId = (): AgentExecutionId =>
-  `aex_${newUlid()}` as AgentExecutionId;
-export const newToolExecutionId = (): ToolExecutionId =>
-  `tex_${newUlid()}` as ToolExecutionId;
+export const newAgentExecutionId = (): AgentExecutionId => `aex_${newUlid()}` as AgentExecutionId;
+export const newToolExecutionId = (): ToolExecutionId => `tex_${newUlid()}` as ToolExecutionId;
 export const newSandboxId = (): SandboxId => `sbx_${newUlid()}` as SandboxId;
 export const newSessionId = (): SessionId => `ses_${newUlid()}` as SessionId;
 export const newRequestId = (): RequestId => `req_${newNanoId(16)}` as RequestId;

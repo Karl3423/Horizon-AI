@@ -1,7 +1,7 @@
 'use client';
 
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Terminal } from 'lucide-react';
 import { useState } from 'react';
-import { Terminal, ChevronDown, ChevronRight, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import type { CodeProjectExecution } from './types';
 
 export function ExecutionOutputBlock({ exec }: { exec: CodeProjectExecution | undefined }) {

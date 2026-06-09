@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const PathSchema = z.string().min(1).max(1024);
 
@@ -28,7 +28,8 @@ export const WorkspaceCreateFileTool = defineTool({
 export const WorkspaceReadFileTool = defineTool({
   id: 'workspace.read_file',
   name: 'Read File',
-  description: 'Read a text file from the task workspace. Returns full content (truncated at 200KB).',
+  description:
+    'Read a text file from the task workspace. Returns full content (truncated at 200KB).',
   category: 'files',
   inputSchema: z.object({ path: PathSchema }),
   outputSchema: z.object({
@@ -148,7 +149,8 @@ export const WorkspaceMoveFileTool = defineTool({
 export const WorkspaceZipTool = defineTool({
   id: 'workspace.zip',
   name: 'Zip Files',
-  description: 'Zip one or more workspace files/directories into an output archive (also in workspace).',
+  description:
+    'Zip one or more workspace files/directories into an output archive (also in workspace).',
   category: 'files',
   inputSchema: z.object({
     paths: z.array(PathSchema).min(1),

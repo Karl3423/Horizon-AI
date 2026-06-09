@@ -1,11 +1,7 @@
-import { z } from 'zod';
-import PDFDocument from 'pdfkit';
 import { defineTool } from '@horizon/tool-framework';
-import {
-  parseMarkdownToBlocks,
-  stripInlineMarkdown,
-  type DocBlock,
-} from './markdown-blocks.js';
+import PDFDocument from 'pdfkit';
+import { z } from 'zod';
+import { type DocBlock, parseMarkdownToBlocks, stripInlineMarkdown } from './markdown-blocks.js';
 
 const BlockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('heading'), level: z.number().int().min(1).max(3), text: z.string() }),
@@ -13,7 +9,11 @@ const BlockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('bullets'), items: z.array(z.string()).min(1) }),
   z.object({ type: z.literal('numbered'), items: z.array(z.string()).min(1) }),
   z.object({ type: z.literal('quote'), text: z.string() }),
-  z.object({ type: z.literal('code'), language: z.string().nullable().default(null), text: z.string() }),
+  z.object({
+    type: z.literal('code'),
+    language: z.string().nullable().default(null),
+    text: z.string(),
+  }),
   z.object({ type: z.literal('pageBreak') }),
 ]);
 
@@ -77,11 +77,7 @@ export const CreatePDFTool = defineTool({
     for (const b of blocks) {
       if (b.type === 'heading') {
         const size = b.level === 1 ? 18 : b.level === 2 ? 14 : 12;
-        doc
-          .font('Helvetica-Bold')
-          .fontSize(size)
-          .text(stripInlineMarkdown(b.text))
-          .moveDown(0.3);
+        doc.font('Helvetica-Bold').fontSize(size).text(stripInlineMarkdown(b.text)).moveDown(0.3);
       } else if (b.type === 'paragraph') {
         doc
           .font('Helvetica')

@@ -1,5 +1,5 @@
-import { ValueObject } from '../shared/value-object.js';
 import { DomainError } from '../errors.js';
+import { ValueObject } from '../shared/value-object.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

@@ -24,7 +24,7 @@ export class WebauthnService {
     userId: string;
     userEmail: string;
     excludeCredentials?: Array<{ id: Uint8Array; transports?: string[] }>;
-  }) {
+  }): ReturnType<typeof generateRegistrationOptions> {
     return generateRegistrationOptions({
       rpName: this.cfg.rpName,
       rpID: this.cfg.rpId,
@@ -56,7 +56,7 @@ export class WebauthnService {
 
   beginAuthentication(input?: {
     allowCredentials?: Array<{ id: Uint8Array; transports?: string[] }>;
-  }) {
+  }): ReturnType<typeof generateAuthenticationOptions> {
     return generateAuthenticationOptions({
       rpID: this.cfg.rpId,
       userVerification: 'preferred',

@@ -1,8 +1,8 @@
 import { promises as fs, createReadStream, createWriteStream } from 'node:fs';
 import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import archiver from 'archiver';
 import type { WorkspaceFileEntry, WorkspacePort } from '@horizon/tool-framework';
+import archiver from 'archiver';
 import type { WorkspaceFactory } from './workspace-port.js';
 
 export interface LocalWorkspaceOptions {
@@ -120,17 +120,9 @@ export class LocalWorkspaceAdapter implements WorkspacePort {
   }
 }
 
-async function walk(
-  dir: string,
-  rootDir: string,
-  out: WorkspaceFileEntry[],
-): Promise<void> {
-  let dirents;
-  try {
-    dirents = await fs.readdir(dir, { withFileTypes: true });
-  } catch {
-    return;
-  }
+async function walk(dir: string, rootDir: string, out: WorkspaceFileEntry[]): Promise<void> {
+  const dirents = await fs.readdir(dir, { withFileTypes: true }).catch(() => null);
+  if (!dirents) return;
   for (const d of dirents) {
     const abs = join(dir, d.name);
     const rel = relative(rootDir, abs).split(sep).join('/');

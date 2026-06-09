@@ -1,4 +1,4 @@
-import type { PrismaClient, Prisma } from '../client.js';
+import type { Prisma, PrismaClient } from '../client.js';
 
 export class AuditLogRepository {
   constructor(private readonly prisma: PrismaClient) {}

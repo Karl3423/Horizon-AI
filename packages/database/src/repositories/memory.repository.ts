@@ -1,5 +1,5 @@
-import type { PrismaClient, Prisma } from '../client.js';
-import { searchMemories, upsertMemoryEmbedding, type MemoryRecord } from '../vector.js';
+import type { Prisma, PrismaClient } from '../client.js';
+import { type MemoryRecord, searchMemories, upsertMemoryEmbedding } from '../vector.js';
 
 type MemoryType = 'session' | 'chat' | 'task' | 'knowledge' | 'preference';
 

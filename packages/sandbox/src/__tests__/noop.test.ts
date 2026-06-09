@@ -1,8 +1,12 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import { NoopSandboxProvider } from '../noop.provider.js';
 
 describe('NoopSandboxProvider', () => {
-  const provider = new NoopSandboxProvider();
+  const workspaceRoot = mkdtempSync(path.join(tmpdir(), 'horizon-noop-'));
+  const provider = new NoopSandboxProvider(workspaceRoot);
   const sandboxes: { destroy(): Promise<void> }[] = [];
 
   afterEach(async () => {

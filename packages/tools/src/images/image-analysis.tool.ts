@@ -1,6 +1,6 @@
-import { z } from 'zod';
-import sharp from 'sharp';
 import { defineTool } from '@horizon/tool-framework';
+import sharp from 'sharp';
+import { z } from 'zod';
 
 const Input = z.object({
   fileBase64: z.string(),

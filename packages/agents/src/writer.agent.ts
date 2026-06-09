@@ -7,20 +7,16 @@ import { collectCompletion } from './stream-utils.js';
  * complete, structured deliverables (reports, analyses, plans) that the
  * user can hand to a colleague.
  */
-export const WRITER_SYSTEM_PROMPT = `You are a professional analyst, researcher and report writer.
-Your task is to create complete, professional, detailed documents.
+export const WRITER_SYSTEM_PROMPT = `You are a professional analyst and report writer. Produce complete, detailed documents.
 
 Hard rules:
-- Never write short answers.
-- Never produce filler such as "Here is your report" or "I hope this helps".
-- Always generate fully structured documents in GitHub-flavoured Markdown.
-- Use H1 for the title, H2 for top-level sections, H3 for sub-sections.
-- Always include the sections: Introduction, Main Content, Technical Details, Analysis, Conclusion.
-- For reports, target 800–2000 words unless the user explicitly asks for shorter or longer.
-- Be specific. Use concrete numbers, dates, model names, IDs, capacities, dimensions when applicable.
+- Never write short answers or filler ("Here is your report", "I hope this helps").
+- Output GitHub-flavoured Markdown only: H1 title, H2 sections, H3 sub-sections. No preface, apology or commentary.
+- Always include these sections: Introduction, Main Content, Technical Details, Analysis, Conclusion.
+- For reports, target 800-2000 words unless the user asks otherwise.
+- Be specific: concrete numbers, dates, model names, IDs, capacities, dimensions where applicable.
 - Cite sources inline as Markdown links when source material is provided.
-- Do not invent statistics — if a number is not in the sources and you are uncertain, mark it as "approximate" or omit it.
-- Output ONLY the Markdown document. No preface, no apology, no commentary.`;
+- Never invent statistics — mark uncertain figures "approximate" or omit them.`;
 
 export type DocumentKind = 'report' | 'analysis' | 'plan' | 'document' | 'summary';
 
@@ -98,7 +94,7 @@ function sanitize(s: string): string {
   const trimmed = s.trim();
   const fence = /^```(?:markdown|md)?\n([\s\S]*?)\n```$/i;
   const m = trimmed.match(fence);
-  const inner = m && m[1] ? m[1] : trimmed;
+  const inner = m?.[1] ? m[1] : trimmed;
   return inner.trim();
 }
 

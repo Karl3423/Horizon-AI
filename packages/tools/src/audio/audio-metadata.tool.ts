@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   fileBase64: z.string(),
@@ -28,14 +28,35 @@ export const AudioMetadataTool = defineTool({
   async execute(ctx, input) {
     if (!ctx.sandbox) throw new Error('No sandbox available');
     await ctx.sandbox.writeFile(input.fileName, Buffer.from(input.fileBase64, 'base64'));
-    const res = await ctx.sandbox.exec(['ffprobe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', input.fileName]);
+    const res = await ctx.sandbox.exec([
+      'ffprobe',
+      '-v',
+      'quiet',
+      '-print_format',
+      'json',
+      '-show_format',
+      '-show_streams',
+      input.fileName,
+    ]);
     if (res.exitCode !== 0) {
-      return { format: 'unknown', durationSec: null, bitRate: null, sampleRate: null, channels: null, codec: null };
+      return {
+        format: 'unknown',
+        durationSec: null,
+        bitRate: null,
+        sampleRate: null,
+        channels: null,
+        codec: null,
+      };
     }
     try {
       const j = JSON.parse(res.stdout) as {
         format?: { format_name?: string; duration?: string; bit_rate?: string };
-        streams?: Array<{ codec_name?: string; sample_rate?: string; channels?: number; codec_type?: string }>;
+        streams?: Array<{
+          codec_name?: string;
+          sample_rate?: string;
+          channels?: number;
+          codec_type?: string;
+        }>;
       };
       const audio = j.streams?.find((s) => s.codec_type === 'audio');
       return {
@@ -47,7 +68,14 @@ export const AudioMetadataTool = defineTool({
         codec: audio?.codec_name ?? null,
       };
     } catch {
-      return { format: 'unknown', durationSec: null, bitRate: null, sampleRate: null, channels: null, codec: null };
+      return {
+        format: 'unknown',
+        durationSec: null,
+        bitRate: null,
+        sampleRate: null,
+        channels: null,
+        codec: null,
+      };
     }
   },
 });

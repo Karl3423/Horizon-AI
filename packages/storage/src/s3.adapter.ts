@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Readable } from 'node:stream';
+import type { Readable } from 'node:stream';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -84,7 +84,7 @@ export class S3FileStorage implements FileStoragePort {
     mime: string;
     metadata?: Record<string, string>;
   }): Promise<{ etag: string; sizeBytes: number; sha256: string }> {
-    const buffer = input.body instanceof Buffer ? input.body : await streamToBuffer(input.body);
+    const buffer = Buffer.isBuffer(input.body) ? input.body : await streamToBuffer(input.body);
     const sha = createHash('sha256').update(buffer).digest('hex');
     try {
       const res = await this.client.send(
@@ -109,9 +109,7 @@ export class S3FileStorage implements FileStoragePort {
 
   async getObject(key: string): Promise<{ body: Readable; mime: string; sizeBytes: number }> {
     try {
-      const res = await this.client.send(
-        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
-      );
+      const res = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
       if (!res.Body) throw new NotFoundError('Object', key);
       return {
         body: res.Body as Readable,
@@ -126,9 +124,7 @@ export class S3FileStorage implements FileStoragePort {
 
   async headObject(key: string): Promise<{ mime: string; sizeBytes: number } | null> {
     try {
-      const res = await this.client.send(
-        new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
-      );
+      const res = await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
       return {
         mime: res.ContentType ?? 'application/octet-stream',
         sizeBytes: Number(res.ContentLength ?? 0),

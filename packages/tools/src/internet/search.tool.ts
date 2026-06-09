@@ -1,5 +1,6 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { guardedFetch } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   query: z.string().min(1).max(500),
@@ -43,20 +44,23 @@ export function makeSearchTool(cfg: SearchProviderConfig) {
               : null
           : input.provider;
       if (!choice) throw new Error('No search provider configured');
-      if (choice === 'tavily') return await tavilySearch(cfg.tavilyApiKey!, input.query, input.maxResults);
+      if (choice === 'tavily')
+        return await tavilySearch(cfg.tavilyApiKey!, input.query, input.maxResults);
       return await serperSearch(cfg.serperApiKey!, input.query, input.maxResults);
     },
   });
 }
 
 async function tavilySearch(apiKey: string, query: string, max: number) {
-  const res = await fetch('https://api.tavily.com/search', {
+  const res = await guardedFetch('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ api_key: apiKey, query, max_results: max, search_depth: 'basic' }),
   });
   if (!res.ok) throw new Error(`Tavily error: ${res.status}`);
-  const json = (await res.json()) as { results?: Array<{ title: string; url: string; content?: string; score?: number }> };
+  const json = (await res.json()) as {
+    results?: Array<{ title: string; url: string; content?: string; score?: number }>;
+  };
   return {
     provider: 'tavily',
     results: (json.results ?? []).map((r) => ({
@@ -69,13 +73,15 @@ async function tavilySearch(apiKey: string, query: string, max: number) {
 }
 
 async function serperSearch(apiKey: string, query: string, max: number) {
-  const res = await fetch('https://google.serper.dev/search', {
+  const res = await guardedFetch('https://google.serper.dev/search', {
     method: 'POST',
     headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({ q: query, num: max }),
   });
   if (!res.ok) throw new Error(`Serper error: ${res.status}`);
-  const json = (await res.json()) as { organic?: Array<{ title: string; link: string; snippet?: string }> };
+  const json = (await res.json()) as {
+    organic?: Array<{ title: string; link: string; snippet?: string }>;
+  };
   return {
     provider: 'serper',
     results: (json.organic ?? []).map((r) => ({

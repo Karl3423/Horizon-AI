@@ -1,5 +1,5 @@
-import { Mistral } from '@mistralai/mistralai';
 import { UpstreamError } from '@horizon/shared-utils';
+import { Mistral } from '@mistralai/mistralai';
 import type {
   Capability,
   ChatMessage,
@@ -33,7 +33,12 @@ export class MistralProvider implements ModelProvider {
       inputCostPerMTok: 2,
       outputCostPerMTok: 6,
     },
-    { id: 'mistral-small-latest', contextWindow: 32_000, inputCostPerMTok: 0.2, outputCostPerMTok: 0.6 },
+    {
+      id: 'mistral-small-latest',
+      contextWindow: 32_000,
+      inputCostPerMTok: 0.2,
+      outputCostPerMTok: 0.6,
+    },
   ];
   readonly isConfigured: boolean;
   private readonly client: Mistral | null;
@@ -57,9 +62,7 @@ export class MistralProvider implements ModelProvider {
       ...(req.jsonMode && { responseFormat: { type: 'json_object' } }),
     });
 
-    let usage:
-      | { promptTokens: number; completionTokens: number; totalTokens: number }
-      | undefined;
+    let usage: { promptTokens: number; completionTokens: number; totalTokens: number } | undefined;
 
     for await (const chunk of stream) {
       const delta = chunk.data.choices?.[0]?.delta;
@@ -90,6 +93,9 @@ export class MistralProvider implements ModelProvider {
 function toMistralMessage(m: ChatMessage) {
   return {
     role: m.role,
-    content: typeof m.content === 'string' ? m.content : m.content.map((p) => (p.type === 'text' ? p.text : '')).join(''),
+    content:
+      typeof m.content === 'string'
+        ? m.content
+        : m.content.map((p) => (p.type === 'text' ? p.text : '')).join(''),
   };
 }

@@ -1,11 +1,7 @@
-import { z } from 'zod';
-import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
 import { defineTool } from '@horizon/tool-framework';
-import {
-  parseMarkdownToBlocks,
-  stripInlineMarkdown,
-  type DocBlock,
-} from './markdown-blocks.js';
+import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
+import { z } from 'zod';
+import { type DocBlock, parseMarkdownToBlocks, stripInlineMarkdown } from './markdown-blocks.js';
 
 const BlockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('heading'), level: z.number().int().min(1).max(3), text: z.string() }),
@@ -13,7 +9,11 @@ const BlockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('bullets'), items: z.array(z.string()).min(1) }),
   z.object({ type: z.literal('numbered'), items: z.array(z.string()).min(1) }),
   z.object({ type: z.literal('quote'), text: z.string() }),
-  z.object({ type: z.literal('code'), language: z.string().nullable().default(null), text: z.string() }),
+  z.object({
+    type: z.literal('code'),
+    language: z.string().nullable().default(null),
+    text: z.string(),
+  }),
 ]);
 
 const Input = z.object({
@@ -31,7 +31,11 @@ const Output = z.object({
 function blockToParagraphs(b: DocBlock): Paragraph[] {
   if (b.type === 'heading') {
     const heading =
-      b.level === 1 ? HeadingLevel.HEADING_1 : b.level === 2 ? HeadingLevel.HEADING_2 : HeadingLevel.HEADING_3;
+      b.level === 1
+        ? HeadingLevel.HEADING_1
+        : b.level === 2
+          ? HeadingLevel.HEADING_2
+          : HeadingLevel.HEADING_3;
     return [new Paragraph({ text: stripInlineMarkdown(b.text), heading })];
   }
   if (b.type === 'paragraph') {
@@ -61,7 +65,9 @@ function blockToParagraphs(b: DocBlock): Paragraph[] {
   if (b.type === 'code') {
     return b.text
       .split('\n')
-      .map((line) => new Paragraph({ children: [new TextRun({ text: line, font: 'Courier New' })] }));
+      .map(
+        (line) => new Paragraph({ children: [new TextRun({ text: line, font: 'Courier New' })] }),
+      );
   }
   return [];
 }

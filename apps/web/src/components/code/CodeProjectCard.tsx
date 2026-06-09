@@ -1,31 +1,31 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { api } from '@/lib/api';
+import type { TaskDto } from '@horizon/shared-types';
 import {
-  Code2,
-  Play,
-  FileSearch,
-  Download,
-  Package,
-  FileCode,
-  Copy,
   Check,
   CheckCircle2,
+  Code2,
+  Copy,
+  Download,
   ExternalLink,
+  FileCode,
+  FileSearch,
+  Package,
   Pencil,
+  Play,
 } from 'lucide-react';
-import type { TaskDto } from '@horizon/shared-types';
-import { api } from '@/lib/api';
-import {
-  pickProjectFiles,
-  kindLabel,
-  formatBytes,
-  type CodeProjectMeta,
-  type CodeProjectKind,
-} from './types';
-import { ExecutionOutputBlock } from './ExecutionOutputBlock';
-import { CodeViewerModal } from './CodeViewerModal';
+import { useMemo, useState } from 'react';
 import { CodePreviewModal } from './CodePreviewModal';
+import { CodeViewerModal } from './CodeViewerModal';
+import { ExecutionOutputBlock } from './ExecutionOutputBlock';
+import {
+  type CodeProjectKind,
+  type CodeProjectMeta,
+  formatBytes,
+  kindLabel,
+  pickProjectFiles,
+} from './types';
 
 export function CodeProjectCard({
   task,
@@ -80,8 +80,7 @@ export function CodeProjectCard({
     }
   }
 
-  const canSrcdocPreview =
-    meta.kind === 'web' && sources.some((f) => /\.html?$/i.test(f.relPath));
+  const canSrcdocPreview = meta.kind === 'web' && sources.some((f) => /\.html?$/i.test(f.relPath));
   const canPreview = Boolean(livePreview?.url) || canSrcdocPreview;
   const entrypoint = meta.entrypoint;
   // Web app with a live preview = treat as a running application, not a code
@@ -271,12 +270,9 @@ export function CodeProjectCard({
             <Pencil className="size-3.5 mt-0.5 shrink-0 text-muted-foreground/70" />
             <span>
               Type your edit in the chat below — e.g.{' '}
-              <span className="font-mono text-foreground/80">add multiplication</span>
-              ,{' '}
-              <span className="font-mono text-foreground/80">make buttons blue</span>
-              ,{' '}
-              <span className="font-mono text-foreground/80">add a history panel</span>
-              .
+              <span className="font-mono text-foreground/80">add multiplication</span>,{' '}
+              <span className="font-mono text-foreground/80">make buttons blue</span>,{' '}
+              <span className="font-mono text-foreground/80">add a history panel</span>.
             </span>
           </div>
         </div>

@@ -1,7 +1,7 @@
+import type { AIRouter } from '@horizon/ai-router';
 import type { MemoryRepositoryPort, MemorySearchResult } from '@horizon/application';
 import type { MemoryType } from '@horizon/domain';
 import type { UserId } from '@horizon/shared-utils';
-import type { AIRouter } from '@horizon/ai-router';
 import { rerank } from './reranker.js';
 
 export interface RagQuery {
@@ -32,10 +32,7 @@ export class RagPipeline {
   ) {}
 
   async retrieve(input: RagQuery): Promise<RagHit[]> {
-    const embeddings = await this.aiRouter.embed(
-      { policy: 'embedding' },
-      { input: [input.query] },
-    );
+    const embeddings = await this.aiRouter.embed({ policy: 'embedding' }, { input: [input.query] });
     const queryVec = embeddings[0];
     if (!queryVec) return [];
 
@@ -50,9 +47,10 @@ export class RagPipeline {
     const hits = results.map((r) => ({
       id: r.memory.id,
       content: r.memory.content,
+      text: r.memory.content,
       score: 1 - r.score, // convert cosine distance → similarity
       type: r.memory.type,
     }));
-    return rerank(input.query, hits) as RagHit[];
+    return rerank(input.query, hits).map(({ text: _text, ...hit }) => hit);
   }
 }

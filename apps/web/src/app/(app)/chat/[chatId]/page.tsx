@@ -1,14 +1,14 @@
 'use client';
 
-import { use, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { MessageDto, TaskDto } from '@horizon/shared-types';
+import { ChatComposer } from '@/components/chat/ChatComposer';
+import { MessageBubble } from '@/components/chat/MessageBubble';
+import { type CodeProjectMeta, readCodeProject } from '@/components/code/types';
+import { TaskPanel } from '@/components/tasks/TaskPanel';
 import { api } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
-import { MessageBubble } from '@/components/chat/MessageBubble';
-import { ChatComposer } from '@/components/chat/ChatComposer';
-import { TaskPanel } from '@/components/tasks/TaskPanel';
-import { readCodeProject, type CodeProjectMeta } from '@/components/code/types';
+import type { MessageDto, TaskDto } from '@horizon/shared-types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 
 export default function ChatPage({ params }: { params: Promise<{ chatId: string }> }) {
   const { chatId } = use(params);
@@ -24,6 +24,7 @@ export default function ChatPage({ params }: { params: Promise<{ chatId: string 
     refetchOnWindowFocus: false,
   });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-scroll when new messages or streamed text arrive
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messagesQuery.data, streaming]);
@@ -96,9 +97,7 @@ export default function ChatPage({ params }: { params: Promise<{ chatId: string 
     staleTime: 60_000,
     retry: 0,
   });
-  const latestCodeProject = readCodeProject(
-    (latestTaskQuery.data as TaskDto | undefined) ?? null,
-  );
+  const latestCodeProject = readCodeProject((latestTaskQuery.data as TaskDto | undefined) ?? null);
 
   return (
     <div className="grid h-full grid-cols-1 lg:grid-cols-[1fr_360px]">
@@ -207,9 +206,7 @@ function ChatModeHint({
     return (
       <div className="flex h-full flex-col gap-4 p-6 text-sm">
         <div className="rounded-lg border bg-primary/5 px-4 py-3">
-          <div className="text-xs uppercase tracking-wide text-primary mb-1">
-            Last project
-          </div>
+          <div className="text-xs uppercase tracking-wide text-primary mb-1">Last project</div>
           <div className="font-mono text-sm">{codeProject.entrypoint}</div>
           <div className="text-[11px] text-muted-foreground">
             {codeProject.kind} project
@@ -226,9 +223,8 @@ function ChatModeHint({
           ))}
         </ul>
         <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-          Your previous project source is still available — follow-ups
-          rehydrate it into the new task automatically, no need to
-          re-upload or re-paste anything.
+          Your previous project source is still available — follow-ups rehydrate it into the new
+          task automatically, no need to re-upload or re-paste anything.
         </p>
       </div>
     );
@@ -238,8 +234,8 @@ function ChatModeHint({
       <div className="font-semibold text-foreground">No active task</div>
       <p>
         Conversational replies (greetings, simple Q&amp;A) run in <strong>chat mode</strong> and
-        don&apos;t open a task panel. When you ask for a deliverable — a report, document,
-        analysis, code, or anything that should produce a file — the agent switches to{' '}
+        don&apos;t open a task panel. When you ask for a deliverable — a report, document, analysis,
+        code, or anything that should produce a file — the agent switches to{' '}
         <strong>task mode</strong> and the workspace appears here.
       </p>
     </div>

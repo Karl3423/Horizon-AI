@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest';
-import { Task } from '../task.js';
-import { DomainError } from '../../errors.js';
 import { newUserId } from '@horizon/shared-utils';
+import { describe, expect, it } from 'vitest';
+import { DomainError } from '../../errors.js';
+import { Task } from '../task.js';
 
 describe('Task aggregate', () => {
   it('rejects empty goals', () => {

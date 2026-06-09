@@ -1,7 +1,7 @@
-import { Router, type Request, type Response, type NextFunction } from 'express';
-import type { Container } from '../container.js';
-import { UnauthorizedError, NotFoundError, ForbiddenError } from '@horizon/shared-utils';
+import { ForbiddenError, NotFoundError, UnauthorizedError } from '@horizon/shared-utils';
 import type { TaskId } from '@horizon/shared-utils';
+import { type NextFunction, type Request, type Response, Router } from 'express';
+import type { Container } from '../container.js';
 
 const COOKIE_NAME = 'horizon_preview_session';
 const COOKIE_MAX_AGE_MS = 30 * 60 * 1000;
@@ -27,14 +27,14 @@ export function previewsRoutes(c: Container): Router {
 
   const handler = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const previewId = req.params['previewId'] as string | undefined;
+      const previewId = req.params.previewId as string | undefined;
       if (!previewId) throw new NotFoundError('Preview', 'unknown');
 
       // 1) Authenticate. Order: Authorization header > ?token= > preview cookie.
       let actorUserId: string | undefined = req.actor?.userId;
       let tokenFromQuery: string | undefined;
       if (!actorUserId) {
-        const q = (req.query as Record<string, unknown>)['token'];
+        const q = (req.query as Record<string, unknown>).token;
         if (typeof q === 'string' && q.length > 0) {
           tokenFromQuery = q;
           try {
@@ -178,7 +178,7 @@ function stripToken(pathAndQuery: string): string {
   return remaining.length > 0 ? `${path}?${remaining}` : path;
 }
 
-async function proxyFetch(upstream: URL, req: Request): Promise<Response> {
+async function proxyFetch(upstream: URL, req: Request): Promise<globalThis.Response> {
   const init: RequestInit = {
     method: req.method,
     redirect: 'manual',

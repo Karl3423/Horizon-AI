@@ -1,4 +1,12 @@
 import { CircuitBreaker, UpstreamError } from '@horizon/shared-utils';
+import { type CompletionCache, completionCacheKey } from './completion-cache.js';
+import { type EmbeddingCache, embeddingCacheKey } from './embedding-cache.js';
+import type {
+  ImageEditSpec,
+  ImageGenResult,
+  ImageGenSpec,
+  OpenAIImagesProvider,
+} from './providers/openai-images.provider.js';
 import type {
   Capability,
   CompletionChunk,
@@ -6,14 +14,14 @@ import type {
   EmbeddingRequest,
   ModelProvider,
 } from './types.js';
-import type {
-  ImageEditSpec,
-  ImageGenSpec,
-  ImageGenResult,
-  OpenAIImagesProvider,
-} from './providers/openai-images.provider.js';
 
-export type RoutingPolicy = 'reasoning' | 'coding' | 'summarization' | 'vision' | 'embedding' | 'cheap';
+export type RoutingPolicy =
+  | 'reasoning'
+  | 'coding'
+  | 'summarization'
+  | 'vision'
+  | 'embedding'
+  | 'cheap';
 
 export interface RoutingTask {
   readonly policy: RoutingPolicy;
@@ -32,6 +40,29 @@ export interface AIRouterOptions {
    * can be added later without breaking callers.
    */
   readonly imagesProvider?: OpenAIImagesProvider;
+  /**
+   * Optional response cache for {@link AIRouter.complete}. When omitted, calls
+   * behave exactly as before (no caching). When provided, deterministic-ish
+   * calls (temperature undefined or 0) are served from cache on a hit and
+   * stored on a miss. See {@link InMemoryCompletionCache}.
+   */
+  readonly cache?: CompletionCache;
+  /**
+   * Optional cache for {@link AIRouter.embed}. When omitted, embedding calls
+   * behave exactly as before. See {@link InMemoryEmbeddingCache}.
+   */
+  readonly embeddingCache?: EmbeddingCache;
+}
+
+/** Per-call overrides for {@link AIRouter.complete}. All optional. */
+export interface CompleteOptions {
+  /**
+   * Cache the call even when `temperature > 0`. Off by default so only
+   * deterministic-ish calls are cached.
+   */
+  readonly allowCacheForNonZeroTemperature?: boolean;
+  /** Skip the cache entirely for this call (no read, no write). */
+  readonly bypassCache?: boolean;
 }
 
 const DEFAULT_CHAINS: Record<RoutingPolicy, ReadonlyArray<ModelProvider['id']>> = {
@@ -49,6 +80,8 @@ export class AIRouter {
   private readonly chains: Partial<Record<RoutingPolicy, ReadonlyArray<ModelProvider['id']>>>;
   private readonly localFirst: boolean;
   private readonly imagesProvider: OpenAIImagesProvider | null;
+  private readonly completionCache: CompletionCache | null;
+  private readonly embeddingCache: EmbeddingCache | null;
 
   constructor(opts: AIRouterOptions) {
     this.providers = new Map(opts.providers.map((p) => [p.id, p]));
@@ -56,10 +89,12 @@ export class AIRouter {
     this.chains = opts.chains ?? DEFAULT_CHAINS;
     this.localFirst = opts.localFirst ?? false;
     this.imagesProvider = opts.imagesProvider ?? null;
+    this.completionCache = opts.cache ?? null;
+    this.embeddingCache = opts.embeddingCache ?? null;
   }
 
   get hasImageGeneration(): boolean {
-    return this.imagesProvider != null && this.imagesProvider.isConfigured;
+    return this.imagesProvider?.isConfigured ?? false;
   }
 
   async generateImage(spec: ImageGenSpec): Promise<ImageGenResult> {
@@ -83,7 +118,8 @@ export class AIRouter {
   }
 
   resolve(task: RoutingTask): ModelProvider[] {
-    let chain: ReadonlyArray<ModelProvider['id']> = this.chains[task.policy] ?? DEFAULT_CHAINS[task.policy];
+    let chain: ReadonlyArray<ModelProvider['id']> =
+      this.chains[task.policy] ?? DEFAULT_CHAINS[task.policy];
     if (task.preferredProvider) {
       chain = [task.preferredProvider, ...chain.filter((id) => id !== task.preferredProvider)];
     }
@@ -106,17 +142,48 @@ export class AIRouter {
     return resolved;
   }
 
-  async *complete(task: RoutingTask, req: CompletionRequest): AsyncIterable<CompletionChunk> {
+  private isCompletionCacheable(req: CompletionRequest, options?: CompleteOptions): boolean {
+    if (this.completionCache == null) return false;
+    if (options?.bypassCache) return false;
+    if (options?.allowCacheForNonZeroTemperature) return true;
+    const t = req.temperature;
+    return t === undefined || t <= 0;
+  }
+
+  async *complete(
+    task: RoutingTask,
+    req: CompletionRequest,
+    options?: CompleteOptions,
+  ): AsyncIterable<CompletionChunk> {
+    const cacheable = this.isCompletionCacheable(req, options);
+    const cacheKey = cacheable ? completionCacheKey(task.policy, req) : null;
+    if (cacheKey && this.completionCache) {
+      const hit = await this.completionCache.get(cacheKey);
+      if (hit) {
+        for (const chunk of hit) yield chunk;
+        return;
+      }
+    }
+
     const candidates = this.resolve(task);
     if (candidates.length === 0) {
-      throw new UpstreamError('ai-router', 'No provider available for policy ' + task.policy);
+      throw new UpstreamError('ai-router', `No provider available for policy ${task.policy}`);
     }
     let lastError: unknown = null;
     for (const provider of candidates) {
       const breaker = this.breakers.get(provider.id);
       try {
-        const stream = await (breaker ? breaker.exec(async () => provider.complete(req)) : provider.complete(req));
-        for await (const chunk of stream) yield chunk;
+        const stream = await (breaker
+          ? breaker.exec(async () => provider.complete(req))
+          : provider.complete(req));
+        const collected: CompletionChunk[] | null = cacheKey ? [] : null;
+        for await (const chunk of stream) {
+          if (collected) collected.push(chunk);
+          yield chunk;
+        }
+        if (cacheKey && collected && this.completionCache) {
+          await this.completionCache.set(cacheKey, collected);
+        }
         return;
       } catch (e) {
         lastError = e;
@@ -126,6 +193,12 @@ export class AIRouter {
   }
 
   async embed(task: RoutingTask, req: EmbeddingRequest): Promise<number[][]> {
+    const cacheKey = this.embeddingCache ? embeddingCacheKey(task.policy, req) : null;
+    if (cacheKey && this.embeddingCache) {
+      const hit = await this.embeddingCache.get(cacheKey);
+      if (hit) return hit;
+    }
+
     const candidates = this.resolve(task).filter((p) => p.embed);
     if (candidates.length === 0) {
       throw new UpstreamError('ai-router', 'No embedding provider available');
@@ -133,7 +206,11 @@ export class AIRouter {
     let lastError: unknown = null;
     for (const p of candidates) {
       try {
-        return await p.embed!(req);
+        const result = await p.embed!(req);
+        if (cacheKey && this.embeddingCache) {
+          await this.embeddingCache.set(cacheKey, result);
+        }
+        return result;
       } catch (e) {
         lastError = e;
       }

@@ -1,18 +1,18 @@
+import type { TokenPair } from '@horizon/shared-types';
 import {
+  type AppError,
+  type Result,
+  UnauthorizedError,
+  type UserId,
   err,
   newNanoId,
   newSessionId,
   ok,
-  UnauthorizedError,
-  type AppError,
-  type Result,
   toAppError,
-  type UserId,
 } from '@horizon/shared-utils';
-import type { TokenPair } from '@horizon/shared-types';
-import type { UserRepositoryPort } from '../../ports/user.port.js';
-import type { TokenServicePort } from '../../ports/token.port.js';
 import type { ClockPort } from '../../ports/clock.port.js';
+import type { TokenServicePort } from '../../ports/token.port.js';
+import type { UserRepositoryPort } from '../../ports/user.port.js';
 import type { UseCase } from '../../use-case.js';
 
 export interface RefreshInput {
@@ -20,7 +20,10 @@ export interface RefreshInput {
 }
 
 export interface RefreshPersistencePort {
-  findActiveRefreshToken(tokenHash: string, now: Date): Promise<{
+  findActiveRefreshToken(
+    tokenHash: string,
+    now: Date,
+  ): Promise<{
     id: string;
     userId: string;
     family: string;

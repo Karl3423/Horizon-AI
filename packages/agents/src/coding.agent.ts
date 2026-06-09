@@ -73,11 +73,7 @@ export class CodingAgent {
           { role: 'system', content: PROMPTS.coding },
           {
             role: 'user',
-            content:
-              `Language: ${input.language}\n` +
-              `Task:\n${input.task}\n` +
-              (input.context ? `\nContext:\n${input.context}\n` : '') +
-              `\nReturn the final code only inside one fenced code block, followed by 1-2 sentences of explanation.`,
+            content: `Language: ${input.language}\nTask:\n${input.task}\n${input.context ? `\nContext:\n${input.context}\n` : ''}\nReturn the final code only inside one fenced code block, followed by 1-2 sentences of explanation.`,
           },
         ],
         temperature: 0.1,
@@ -183,7 +179,7 @@ After the last </file>, add 1–2 short sentences describing what changed.`;
       'Current project files:',
       currentBlock || '(empty project)',
       '',
-      `Apply this edit:`,
+      'Apply this edit:',
       input.instruction,
       '',
       'Return the FULL updated project now using the <file path="..."> format.',
@@ -294,9 +290,8 @@ function parseProjectBlocks(text: string): {
 } {
   const files: ProjectFile[] = [];
   let lastIndex = 0;
-  let m: RegExpExecArray | null;
   FILE_BLOCK_RE.lastIndex = 0;
-  while ((m = FILE_BLOCK_RE.exec(text)) !== null) {
+  for (let m = FILE_BLOCK_RE.exec(text); m !== null; m = FILE_BLOCK_RE.exec(text)) {
     const rawPath = (m[1] ?? '').trim();
     const rawContent = m[2] ?? '';
     if (rawPath.length === 0) continue;

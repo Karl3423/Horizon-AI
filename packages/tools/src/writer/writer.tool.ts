@@ -1,13 +1,11 @@
-import { z } from 'zod';
+import { type DocumentKind, WriterAgent } from '@horizon/agents';
+import type { AIRouter } from '@horizon/ai-router';
 import { defineTool } from '@horizon/tool-framework';
 import type { Tool } from '@horizon/tool-framework';
-import { WriterAgent, type DocumentKind } from '@horizon/agents';
-import type { AIRouter } from '@horizon/ai-router';
+import { z } from 'zod';
 
 const InputSchema = z.object({
-  kind: z
-    .enum(['report', 'analysis', 'plan', 'document', 'summary'])
-    .default('report'),
+  kind: z.enum(['report', 'analysis', 'plan', 'document', 'summary']).default('report'),
   topic: z.string().min(3).max(2000),
   outputPath: z.string().min(1).max(512).default('report.md'),
   outline: z.array(z.string().min(2).max(300)).max(20).optional(),

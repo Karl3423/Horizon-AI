@@ -1,19 +1,19 @@
-import {
-  err,
-  NotFoundError,
-  ok,
-  type AppError,
-  type FileId,
-  type Result,
-  toAppError,
-  type UserId,
-} from '@horizon/shared-utils';
 import { File } from '@horizon/domain';
 import type { FileDto } from '@horizon/shared-types';
+import {
+  type AppError,
+  type FileId,
+  NotFoundError,
+  type Result,
+  type UserId,
+  err,
+  ok,
+  toAppError,
+} from '@horizon/shared-utils';
 import { fileToDto } from '../../mappers/file.mapper.js';
+import type { EventBusPort } from '../../ports/event-bus.port.js';
 import type { FileRepositoryPort } from '../../ports/file.port.js';
 import type { FileStoragePort } from '../../ports/storage.port.js';
-import type { EventBusPort } from '../../ports/event-bus.port.js';
 import type { Actor, UseCase } from '../../use-case.js';
 
 export interface FinalizeUploadInput {

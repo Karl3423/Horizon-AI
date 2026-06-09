@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { Paperclip, SendHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { api } from '@/lib/api';
+import { Paperclip, SendHorizontal, X } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
 
 interface AttachmentInProgress {
   readonly id: string;
@@ -37,7 +37,7 @@ export function ChatComposer({ onSend, disabled }: ChatComposerProps) {
           sizeBytes: file.size,
         });
         const form = new FormData();
-        Object.entries(init.fields ?? {}).forEach(([k, v]) => form.append(k, v));
+        for (const [k, v] of Object.entries(init.fields ?? {})) form.append(k, v);
         form.append('Content-Type', file.type || 'application/octet-stream');
         form.append('file', file);
         await fetch(init.uploadUrl, { method: 'POST', body: form });
@@ -129,5 +129,7 @@ async function sha256Hex(file: File): Promise<string> {
 }
 
 function extractKey(uploadUrl: string, fields: Record<string, string>): string {
-  return fields.key ?? new URL(uploadUrl).pathname.replace(/^\/+/, '').split('/').slice(1).join('/');
+  return (
+    fields.key ?? new URL(uploadUrl).pathname.replace(/^\/+/, '').split('/').slice(1).join('/')
+  );
 }

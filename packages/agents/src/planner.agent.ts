@@ -1,8 +1,8 @@
-import { z } from 'zod';
 import type { AIRouter } from '@horizon/ai-router';
 import type { Task } from '@horizon/domain';
 import type { ToolRegistry } from '@horizon/tool-framework';
-import { PROMPTS } from './prompts.js';
+import { z } from 'zod';
+import { buildPlannerPrompt } from './planner-prompt.js';
 import { collectCompletion, tryParseJson } from './stream-utils.js';
 
 const PlanSchema = z.object({
@@ -38,7 +38,17 @@ export class PlannerAgent {
     const refinement = readImageRefinement(input.task.context);
     const codeProject = readCodeProjectFollowUp(input.task.context);
 
-    const system = `${PROMPTS.planner}
+    const plannerBase = buildPlannerPrompt(input.task.goal, {
+      imageRefinement: !!refinement,
+      ...(codeProject && {
+        codeProject: {
+          kind: codeProject.kind,
+          intent: classifyFollowUpIntent(input.task.goal, codeProject.kind),
+        },
+      }),
+    });
+
+    const system = `${plannerBase}
 
 Available tools. For each, the JSON schema of the required input is given.
 You MUST provide an "input" object that matches the tool's schema exactly,
@@ -60,22 +70,21 @@ Return STRICT JSON matching:
   ]
 }
 `;
-    const refinementBlock = refinement
-      ? buildRefinementContext(refinement, input.task.goal)
-      : '';
+    const refinementBlock = refinement ? buildRefinementContext(refinement, input.task.goal) : '';
     const codeProjectBlock = codeProject
       ? buildCodeProjectContext(codeProject, input.task.goal)
       : '';
-    const userMsg =
-      `Goal:\n${input.task.goal}\n\n` +
-      refinementBlock +
-      codeProjectBlock +
-      (input.errorContext
+    const userMsg = `Goal:\n${input.task.goal}\n\n${refinementBlock}${codeProjectBlock}${
+      input.errorContext
         ? `Previous attempt failed: ${input.errorContext}\nProduce a revised plan that addresses the failure.`
-        : 'Produce the plan now.');
+        : 'Produce the plan now.'
+    }`;
 
     const stream = this.aiRouter.complete(
-      { policy: 'reasoning', ...(input.task.modelHint && { preferredProvider: input.task.modelHint as never }) },
+      {
+        policy: 'reasoning',
+        ...(input.task.modelHint && { preferredProvider: input.task.modelHint as never }),
+      },
       {
         messages: [
           { role: 'system', content: system },
@@ -91,11 +100,15 @@ Return STRICT JSON matching:
     const validated = PlanSchema.safeParse(parsed);
     if (!validated.success) {
       return {
-        rationale: 'fallback: replied directly because the planner could not produce structured steps',
+        rationale:
+          'fallback: replied directly because the planner could not produce structured steps',
         steps: [
           {
             description: 'Reply directly to the user',
-            toolCall: { toolId: 'reply.text', input: { text: completion.text || 'Unable to generate a plan.' } },
+            toolCall: {
+              toolId: 'reply.text',
+              input: { text: completion.text || 'Unable to generate a plan.' },
+            },
           },
         ],
       };
@@ -118,25 +131,23 @@ interface ImageRefinementContext {
   readonly priorImagePath?: string;
 }
 
-function readImageRefinement(
-  ctx: Record<string, unknown> | null,
-): ImageRefinementContext | null {
+function readImageRefinement(ctx: Record<string, unknown> | null): ImageRefinementContext | null {
   if (!ctx) return null;
   const r = (ctx as { imageRefinement?: unknown }).imageRefinement;
   if (!r || typeof r !== 'object') return null;
   const raw = r as Record<string, unknown>;
   const out: ImageRefinementContext = {
-    ...(typeof raw['priorImageFileId'] === 'string' && {
-      priorImageFileId: raw['priorImageFileId'] as string,
+    ...(typeof raw.priorImageFileId === 'string' && {
+      priorImageFileId: raw.priorImageFileId as string,
     }),
-    ...(typeof raw['priorImageMime'] === 'string' && {
-      priorImageMime: raw['priorImageMime'] as string,
+    ...(typeof raw.priorImageMime === 'string' && {
+      priorImageMime: raw.priorImageMime as string,
     }),
-    ...(typeof raw['priorPrompt'] === 'string' && {
-      priorPrompt: raw['priorPrompt'] as string,
+    ...(typeof raw.priorPrompt === 'string' && {
+      priorPrompt: raw.priorPrompt as string,
     }),
-    ...(typeof raw['priorImagePath'] === 'string' && {
-      priorImagePath: raw['priorImagePath'] as string,
+    ...(typeof raw.priorImagePath === 'string' && {
+      priorImagePath: raw.priorImagePath as string,
     }),
   };
   return out;
@@ -169,25 +180,19 @@ function readCodeProjectFollowUp(
   // current project's own metadata and not a follow-up — only return a
   // context block when priorTaskId is present OR the goal text doesn't
   // match a fresh scaffold request.
-  const priorTaskId =
-    typeof r['priorTaskId'] === 'string' ? (r['priorTaskId'] as string) : undefined;
-  const priorKind =
-    typeof r['priorKind'] === 'string' ? (r['priorKind'] as string) : undefined;
+  const priorTaskId = typeof r.priorTaskId === 'string' ? (r.priorTaskId as string) : undefined;
+  const priorKind = typeof r.priorKind === 'string' ? (r.priorKind as string) : undefined;
   const priorEntrypoint =
-    typeof r['priorEntrypoint'] === 'string' ? (r['priorEntrypoint'] as string) : undefined;
-  const kind =
-    typeof r['kind'] === 'string' ? (r['kind'] as string) : priorKind;
-  const entrypoint =
-    typeof r['entrypoint'] === 'string'
-      ? (r['entrypoint'] as string)
-      : priorEntrypoint;
+    typeof r.priorEntrypoint === 'string' ? (r.priorEntrypoint as string) : undefined;
+  const kind = typeof r.kind === 'string' ? (r.kind as string) : priorKind;
+  const entrypoint = typeof r.entrypoint === 'string' ? (r.entrypoint as string) : priorEntrypoint;
   if (!priorTaskId) return null;
   if (!kind || !entrypoint) return null;
   if (kind !== 'python' && kind !== 'node' && kind !== 'web' && kind !== 'shell') {
     return null;
   }
 
-  const filesRaw = Array.isArray(r['files']) ? (r['files'] as unknown[]) : [];
+  const filesRaw = Array.isArray(r.files) ? (r.files as unknown[]) : [];
   const files = filesRaw.filter((x): x is string => typeof x === 'string');
 
   return {
@@ -201,28 +206,73 @@ function readCodeProjectFollowUp(
 
 /** Cheap keyword-based intent classifier. The router already validated
  *  that this is a code-project follow-up before we get here. */
-function classifyFollowUpIntent(
-  goal: string,
-  kind: CodeProjectKind,
-): CodeFollowUpIntent {
+function classifyFollowUpIntent(goal: string, kind: CodeProjectKind): CodeFollowUpIntent {
   const t = goal.trim().toLowerCase();
 
   const previewHints = [
-    'open it', 'open the', 'open ', 'preview', 'show it', 'show me',
-    'in browser', 'im browser',
-    'öffne', 'starte es', 'starte das', 'starte', 'zeig es', 'zeig mir', 'vorschau',
+    'open it',
+    'open the',
+    'open ',
+    'preview',
+    'show it',
+    'show me',
+    'in browser',
+    'im browser',
+    'öffne',
+    'starte es',
+    'starte das',
+    'starte',
+    'zeig es',
+    'zeig mir',
+    'vorschau',
   ];
   const runHints = [
-    'run it', 'run the', 'run ', 'execute', 'launch', 'test it', 'try it', 'play it',
-    'führe aus', 'ausführen', 'lass es laufen', 'teste', 'probier', 'starte den',
+    'run it',
+    'run the',
+    'run ',
+    'execute',
+    'launch',
+    'test it',
+    'try it',
+    'play it',
+    'führe aus',
+    'ausführen',
+    'lass es laufen',
+    'teste',
+    'probier',
+    'starte den',
   ];
   const editHints = [
-    'add ', 'add a ', 'include ', 'remove ', 'delete ', 'change ', 'replace ',
-    'rename ', 'fix ', 'refactor', 'improve ', 'support ', 'handle ',
-    'make it ', 'make the ',
-    'füge', 'ergänze', 'erweitere', 'entferne', 'lösche', 'ändere',
-    'ersetze', 'tausche', 'repariere', 'verbessere', 'verwende', 'nutze',
-    'mach es', 'mach das', 'mache es',
+    'add ',
+    'add a ',
+    'include ',
+    'remove ',
+    'delete ',
+    'change ',
+    'replace ',
+    'rename ',
+    'fix ',
+    'refactor',
+    'improve ',
+    'support ',
+    'handle ',
+    'make it ',
+    'make the ',
+    'füge',
+    'ergänze',
+    'erweitere',
+    'entferne',
+    'lösche',
+    'ändere',
+    'ersetze',
+    'tausche',
+    'repariere',
+    'verbessere',
+    'verwende',
+    'nutze',
+    'mach es',
+    'mach das',
+    'mache es',
   ];
 
   // Edit verbs win over everything because they describe a code change.
@@ -239,15 +289,12 @@ function classifyFollowUpIntent(
   return kind === 'web' ? 'preview' : 'run';
 }
 
-function buildCodeProjectContext(
-  cp: CodeProjectFollowUpContext,
-  goal: string,
-): string {
+function buildCodeProjectContext(cp: CodeProjectFollowUpContext, goal: string): string {
   const intent = classifyFollowUpIntent(goal, cp.kind);
   const parts: string[] = [];
   parts.push('CODE PROJECT CONTEXT');
   parts.push(
-    'The previous assistant turn produced a code project; its source files have been rehydrated into THIS task\'s workspace. Plan against that existing project — do NOT re-scaffold from scratch unless the user explicitly asks for a new project.',
+    "The previous assistant turn produced a code project; its source files have been rehydrated into THIS task's workspace. Plan against that existing project — do NOT re-scaffold from scratch unless the user explicitly asks for a new project.",
   );
   parts.push(`- kind: ${cp.kind}`);
   parts.push(`- entrypoint: ${cp.entrypoint}`);
@@ -261,33 +308,22 @@ function buildCodeProjectContext(
   parts.push('');
   if (intent === 'run') {
     parts.push(
-      'Plan EXACTLY 1 step: { toolId: "code.run", input: { entrypoint: "' +
-        cp.entrypoint +
-        '" } }. Nothing else.',
+      `Plan EXACTLY 1 step: { toolId: "code.run", input: { entrypoint: "${cp.entrypoint}" } }. Nothing else.`,
     );
   } else if (intent === 'edit') {
     parts.push(
-      'Plan: 1) `code.scaffold` with editMode=true, kind=' +
-        cp.kind +
-        ', entrypoint="' +
-        cp.entrypoint +
-        '", goal=<the user\'s edit instruction>. 2) For python/node only: follow up with a `code.run` step using the same entrypoint. For web, do NOT add a run step — the UI renders the preview.',
+      `Plan: 1) \`code.scaffold\` with editMode=true, kind=${cp.kind}, entrypoint="${cp.entrypoint}", goal=<the user\'s edit instruction>. 2) For python/node only: follow up with a \`code.run\` step using the same entrypoint. For web, do NOT add a run step — the UI renders the preview.`,
     );
   } else {
     parts.push(
-      'Plan EXACTLY 1 step: { toolId: "preview.web.start", input: { entrypoint: "' +
-        cp.entrypoint +
-        '" } }. Nothing else.',
+      `Plan EXACTLY 1 step: { toolId: "preview.web.start", input: { entrypoint: "${cp.entrypoint}" } }. Nothing else.`,
     );
   }
   parts.push('');
   return parts.join('\n');
 }
 
-function buildRefinementContext(
-  ref: ImageRefinementContext,
-  newInstruction: string,
-): string {
+function buildRefinementContext(ref: ImageRefinementContext, newInstruction: string): string {
   const parts: string[] = [];
   parts.push('IMAGE REFINEMENT MODE');
   parts.push(

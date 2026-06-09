@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   text: z.string().min(1).max(50_000),

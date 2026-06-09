@@ -1,5 +1,5 @@
-import type { DomainEvent } from '../shared/domain-event.js';
 import type { ChatId, StepId, TaskId, UserId } from '@horizon/shared-utils';
+import type { DomainEvent } from '../shared/domain-event.js';
 import type { TaskStatus } from './status.js';
 
 export type TaskCreated = DomainEvent<{

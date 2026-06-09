@@ -1,11 +1,11 @@
-import type { Task } from '@horizon/domain';
 import type { LoggerPort } from '@horizon/application';
+import type { Task } from '@horizon/domain';
 import type { LivePreviewRegistry, Sandbox, SandboxProvider } from '@horizon/sandbox';
+import { type ProfileName, getProfile } from '@horizon/sandbox';
 import type { SandboxId } from '@horizon/shared-utils';
-import { getProfile, type ProfileName } from '@horizon/sandbox';
 import type { ToolRegistry } from '@horizon/tool-framework';
-import type { StepRunner } from './step-runner.js';
 import type { SelfHealingPolicy } from './self-healing.js';
+import type { StepRunner } from './step-runner.js';
 
 export interface PlanExecutorDeps {
   readonly registry: ToolRegistry;
@@ -53,7 +53,9 @@ export class PlanExecutor {
           return { ok: false, errorMessage: 'Plan execution exceeded safety budget' };
         }
 
-        const tool = step.props.toolCall ? this.deps.registry.get(step.props.toolCall.toolId) : null;
+        const tool = step.props.toolCall
+          ? this.deps.registry.get(step.props.toolCall.toolId)
+          : null;
         let sandbox: Sandbox | undefined;
         if (tool?.requiresSandbox) {
           const profileName = (tool.sandboxProfile ?? 'code-execution') as ProfileName;
@@ -124,7 +126,7 @@ export class PlanExecutor {
       const registry = this.deps.livePreviewRegistry;
       await Promise.all(
         Array.from(sandboxes.values()).map((s) => {
-          if (registry && registry.isSandboxAttached(s.id as SandboxId)) {
+          if (registry?.isSandboxAttached(s.id as SandboxId)) {
             // Ownership transferred to the LivePreview — the worker's
             // idle reaper destroys this sandbox at TTL expiry.
             return Promise.resolve();

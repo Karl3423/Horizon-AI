@@ -1,4 +1,3 @@
-import { HorizonContextRegistry } from './registry.js';
 import {
   CalendarContextProvider,
   EmailContextProvider,
@@ -12,6 +11,7 @@ import {
   TravelContextProvider,
   WorkspaceContextProvider,
 } from './providers/index.js';
+import { HorizonContextRegistry } from './registry.js';
 
 /**
  * Convenience: build a registry populated with the default 10

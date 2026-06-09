@@ -1,4 +1,10 @@
-import { newMessageId, type ChatId, type MessageId, type FileId, type TaskId } from '@horizon/shared-utils';
+import {
+  type ChatId,
+  type FileId,
+  type MessageId,
+  type TaskId,
+  newMessageId,
+} from '@horizon/shared-utils';
 import { ValueObject } from '../shared/value-object.js';
 
 export type MessageRole = 'user' | 'assistant' | 'system' | 'tool';

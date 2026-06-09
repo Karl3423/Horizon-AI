@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   fileBase64: z.string(),
@@ -40,7 +40,11 @@ export const VideoConversionTool = defineTool({
     const res = await ctx.sandbox.exec(args);
     if (res.exitCode !== 0) throw new Error(`ffmpeg failed: ${res.stderr.slice(-400)}`);
     const buf = await ctx.sandbox.readFile(out);
-    const reg = await ctx.registerOutputFile({ name: out, mime: mimeFor(input.outputFormat), body: buf });
+    const reg = await ctx.registerOutputFile({
+      name: out,
+      mime: mimeFor(input.outputFormat),
+      body: buf,
+    });
     return { fileId: reg.fileId, sizeBytes: reg.sizeBytes, sha256: reg.sha256 };
   },
 });

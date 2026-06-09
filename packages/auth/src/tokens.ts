@@ -1,10 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import { jwtVerify, SignJWT } from 'jose';
-import type {
-  AccessTokenClaims,
-  TokenServicePort,
-} from '@horizon/application';
+import type { AccessTokenClaims, TokenServicePort } from '@horizon/application';
 import { UnauthorizedError, type UserId } from '@horizon/shared-utils';
+import { SignJWT, jwtVerify } from 'jose';
 
 export interface JwtConfig {
   readonly accessSecret: string;

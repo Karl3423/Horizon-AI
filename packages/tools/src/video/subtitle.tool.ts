@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   fileBase64: z.string(),
@@ -46,6 +46,6 @@ export const SubtitleTool = defineTool({
       mime: 'application/x-subrip',
       body: srt,
     });
-    return { fileId: reg.fileId, format: 'srt', segmentCount: segments };
+    return { fileId: reg.fileId, format: 'srt' as const, segmentCount: segments };
   },
 });

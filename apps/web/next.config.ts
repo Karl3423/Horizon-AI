@@ -3,8 +3,12 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@horizon/shared-types'],
-  experimental: {
-    typedRoutes: true,
+  webpack: (cfg) => {
+    cfg.watchOptions = {
+      ...cfg.watchOptions,
+      ignored: ['**/node_modules/**', '**/.git/**', '**/.next/**'],
+    };
+    return cfg;
   },
   async rewrites() {
     return [

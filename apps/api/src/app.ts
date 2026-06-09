@@ -1,20 +1,20 @@
-import express, { type Express } from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
+import { MetricsRegistry } from '@horizon/observability';
+import { getRedis } from '@horizon/queue';
 import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
 import type { Container } from './container.js';
 import { authMiddleware } from './middleware/auth.js';
 import { errorHandler } from './middleware/error.js';
 import { makeRateLimiter } from './middleware/rate-limit.js';
+import { openApiDocument } from './openapi.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { chatsRoutes } from './routes/chats.routes.js';
-import { tasksRoutes } from './routes/tasks.routes.js';
 import { filesRoutes } from './routes/files.routes.js';
 import { healthRoutes } from './routes/health.routes.js';
 import { previewsRoutes } from './routes/previews.js';
-import { openApiDocument } from './openapi.js';
-import { getRedis } from '@horizon/queue';
-import { MetricsRegistry } from '@horizon/observability';
+import { tasksRoutes } from './routes/tasks.routes.js';
 
 export async function createApp(c: Container): Promise<Express> {
   const app = express();

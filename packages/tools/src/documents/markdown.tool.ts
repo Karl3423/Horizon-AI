@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   outputPath: z.string().min(1).max(512).default('document.md'),

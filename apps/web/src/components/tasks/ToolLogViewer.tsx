@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
 import { Terminal } from '@xterm/xterm';
+import { useEffect, useRef } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import { getSocket } from '@/lib/socket';
 
@@ -32,9 +32,8 @@ export function ToolLogViewer({ taskId }: { taskId: string }) {
     const socket = getSocket();
     const onLog = (e: { taskId: string; stream: string; chunk: string }) => {
       if (e.taskId !== taskId) return;
-      const prefix =
-        e.stream === 'stderr' ? '\x1b[31m' : e.stream === 'system' ? '\x1b[90m' : '';
-      termRef.current?.write(prefix + e.chunk + '\x1b[0m');
+      const prefix = e.stream === 'stderr' ? '\x1b[31m' : e.stream === 'system' ? '\x1b[90m' : '';
+      termRef.current?.write(`${prefix + e.chunk}\x1b[0m`);
     };
     socket.emit('task:subscribe', { taskId });
     socket.on('task:log', onLog);

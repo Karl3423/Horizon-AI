@@ -1,4 +1,4 @@
-import { io, type Socket } from 'socket.io-client';
+import { type Socket, io } from 'socket.io-client';
 import { getAccessToken } from './api';
 
 let socket: Socket | null = null;

@@ -16,8 +16,10 @@
     "@horizon/application": "workspace:*",
     "@horizon/domain": "workspace:*",
     "@horizon/memory": "workspace:*",
+    "@horizon/shared-types": "workspace:*",
     "@horizon/shared-utils": "workspace:*",
     "@horizon/tool-framework": "workspace:*",
+    "jsonrepair": "^3.14.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {

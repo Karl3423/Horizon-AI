@@ -1,12 +1,12 @@
+import type { ChatDto } from '@horizon/shared-types';
 import {
-  err,
-  ok,
   type AppError,
   type Result,
-  toAppError,
   type UserId,
+  err,
+  ok,
+  toAppError,
 } from '@horizon/shared-utils';
-import type { ChatDto } from '@horizon/shared-types';
 import { chatToDto } from '../../mappers/chat.mapper.js';
 import type { ChatRepositoryPort } from '../../ports/chat.port.js';
 import type { Actor, UseCase } from '../../use-case.js';

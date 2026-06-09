@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   fileBase64: z.string(),
@@ -29,9 +29,26 @@ export const VideoAnalysisTool = defineTool({
   async execute(ctx, input) {
     if (!ctx.sandbox) throw new Error('No sandbox available');
     await ctx.sandbox.writeFile(input.fileName, Buffer.from(input.fileBase64, 'base64'));
-    const res = await ctx.sandbox.exec(['ffprobe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', input.fileName]);
+    const res = await ctx.sandbox.exec([
+      'ffprobe',
+      '-v',
+      'quiet',
+      '-print_format',
+      'json',
+      '-show_format',
+      '-show_streams',
+      input.fileName,
+    ]);
     if (res.exitCode !== 0) {
-      return { durationSec: null, width: null, height: null, fps: null, videoCodec: null, audioCodec: null, bitRate: null };
+      return {
+        durationSec: null,
+        width: null,
+        height: null,
+        fps: null,
+        videoCodec: null,
+        audioCodec: null,
+        bitRate: null,
+      };
     }
     try {
       const j = JSON.parse(res.stdout) as {
@@ -57,7 +74,15 @@ export const VideoAnalysisTool = defineTool({
         bitRate: j.format?.bit_rate ? Number(j.format.bit_rate) : null,
       };
     } catch {
-      return { durationSec: null, width: null, height: null, fps: null, videoCodec: null, audioCodec: null, bitRate: null };
+      return {
+        durationSec: null,
+        width: null,
+        height: null,
+        fps: null,
+        videoCodec: null,
+        audioCodec: null,
+        bitRate: null,
+      };
     }
   },
 });

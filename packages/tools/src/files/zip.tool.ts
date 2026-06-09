@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
-import { z } from 'zod';
-import archiver from 'archiver';
 import { defineTool } from '@horizon/tool-framework';
+import archiver from 'archiver';
+import { z } from 'zod';
 
 const Input = z.object({
   fileName: z.string().default('archive.zip'),
@@ -38,7 +38,11 @@ export const ZipTool = defineTool({
     await archive.finalize();
     await new Promise<void>((resolve) => out.on('end', resolve));
     const body = Buffer.concat(chunks);
-    const reg = await ctx.registerOutputFile({ name: input.fileName, mime: 'application/zip', body });
+    const reg = await ctx.registerOutputFile({
+      name: input.fileName,
+      mime: 'application/zip',
+      body,
+    });
     return { fileId: reg.fileId, sizeBytes: reg.sizeBytes, sha256: reg.sha256 };
   },
 });

@@ -1,5 +1,5 @@
-import type { AIRouter } from '@horizon/ai-router';
 import { collectCompletion } from '@horizon/agents';
+import type { AIRouter } from '@horizon/ai-router';
 import type { ChatLLMMessage, ChatLLMPort } from '@horizon/application';
 
 /**

@@ -1,6 +1,6 @@
 import type { Server as HttpServer } from 'node:http';
-import { Server as IoServer, type Socket } from 'socket.io';
 import type { TaskId } from '@horizon/shared-utils';
+import { Server as IoServer, type Socket } from 'socket.io';
 import type { Container } from '../container.js';
 
 interface AuthData {

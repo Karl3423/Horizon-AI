@@ -1,5 +1,5 @@
+import type { LogLevel, LoggerPort } from '@horizon/application';
 import pino from 'pino';
-import type { LoggerPort, LogLevel } from '@horizon/application';
 
 export interface PinoLoggerOptions {
   readonly level: LogLevel;

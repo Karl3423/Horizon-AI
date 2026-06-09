@@ -13,8 +13,7 @@ export class AudioAgent {
           { role: 'system', content: PROMPTS.audio },
           {
             role: 'user',
-            content:
-              `Analyze and summarize this audio transcript. Identify topic, language, sentiment, key segments:\n\n${transcript.slice(0, 30_000)}`,
+            content: `Analyze and summarize this audio transcript. Identify topic, language, sentiment, key segments:\n\n${transcript.slice(0, 30_000)}`,
           },
         ],
         maxTokens: 1500,

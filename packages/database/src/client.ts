@@ -1,7 +1,6 @@
-import { PrismaClient } from '../prisma/generated/client/index.js';
+import { Prisma, PrismaClient } from '../prisma/generated/client/index.js';
 
-export { PrismaClient };
-export type { Prisma } from '../prisma/generated/client/index.js';
+export { Prisma, PrismaClient };
 
 let cached: PrismaClient | null = null;
 
@@ -15,9 +14,7 @@ export function createPrisma(opts: CreateClientOptions = {}): PrismaClient {
     ...(opts.databaseUrl && {
       datasources: { db: { url: opts.databaseUrl } },
     }),
-    log: opts.logQueries
-      ? [{ emit: 'event', level: 'query' }, 'warn', 'error']
-      : ['warn', 'error'],
+    log: opts.logQueries ? [{ emit: 'event', level: 'query' }, 'warn', 'error'] : ['warn', 'error'],
   });
 }
 

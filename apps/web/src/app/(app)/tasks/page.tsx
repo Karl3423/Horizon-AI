@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
 import { AgentStatusPanel } from '@/components/tasks/AgentStatusPanel';
 import { Card, CardContent } from '@/components/ui/Card';
+import { api } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 
 export default function TasksPage() {
   const tasksQuery = useQuery({ queryKey: ['tasks'], queryFn: () => api.listTasks() });

@@ -82,7 +82,10 @@ export class OpenAIImagesProvider {
 
   async generate(spec: ImageGenSpec): Promise<ImageGenResult> {
     if (!this.isConfigured) {
-      throw new UpstreamError('openai-images', 'OpenAI Images provider not configured (missing API key)');
+      throw new UpstreamError(
+        'openai-images',
+        'OpenAI Images provider not configured (missing API key)',
+      );
     }
     const n = Math.min(Math.max(spec.n ?? 1, 1), 4);
     const size = spec.size ?? '1024x1024';
@@ -97,7 +100,7 @@ export class OpenAIImagesProvider {
       quality,
       output_format: outputFormat,
     };
-    if (spec.background) body['background'] = spec.background;
+    if (spec.background) body.background = spec.background;
 
     const res = await fetch(`${this.baseURL}/images/generations`, {
       method: 'POST',
@@ -214,7 +217,8 @@ export class OpenAIImagesProvider {
       }
       if (d.url) {
         const r = await fetch(d.url);
-        if (!r.ok) throw new UpstreamError('openai-images', `Failed to fetch image URL: ${r.status}`);
+        if (!r.ok)
+          throw new UpstreamError('openai-images', `Failed to fetch image URL: ${r.status}`);
         const buf = new Uint8Array(await r.arrayBuffer());
         items.push({ bytes: buf, mime, ...(w && h && { width: w, height: h }) });
       }

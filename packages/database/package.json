@@ -26,10 +26,12 @@
     "@horizon/shared-config": "workspace:*",
     "@horizon/shared-utils": "workspace:*",
     "@prisma/client": "^6.1.0",
-    "prisma": "^6.1.0"
+    "prisma": "^6.1.0",
+    "ulid": "^2.3.0"
   },
   "devDependencies": {
     "@horizon/tsconfig": "workspace:*",
+    "@testcontainers/postgresql": "^12.0.1",
     "@types/node": "^22.10.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",

@@ -1,5 +1,3 @@
-import { Router } from 'express';
-import { z } from 'zod';
 import {
   CreateChatRequestSchema,
   SendMessageRequestSchema,
@@ -7,9 +5,11 @@ import {
 } from '@horizon/shared-types';
 import type { ChatId } from '@horizon/shared-utils';
 import { ValidationError } from '@horizon/shared-utils';
+import { Router } from 'express';
+import { z } from 'zod';
 import type { Container } from '../container.js';
-import { validateBody, validateQuery, getValidatedQuery } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/auth.js';
+import { getValidatedQuery, validateBody, validateQuery } from '../middleware/validate.js';
 
 const PaginationQuery = z.object({
   limit: z.coerce.number().int().positive().max(100).optional(),
@@ -38,40 +38,32 @@ export function chatsRoutes(c: Container): Router {
     res.status(201).json(result.value);
   });
 
-  r.get(
-    '/:chatId/messages',
-    validateQuery(PaginationQuery),
-    async (req, res, next) => {
-      if (!req.actor) return next(new ValidationError('Missing actor'));
-      const q = getValidatedQuery<z.infer<typeof PaginationQuery>>(req);
-      const result = await c.useCases.getMessages.execute({
-        actor: req.actor,
-        chatId: req.params.chatId as ChatId,
-        ...q,
-      });
-      if (!result.ok) return next(result.error);
-      res.json(result.value);
-    },
-  );
+  r.get('/:chatId/messages', validateQuery(PaginationQuery), async (req, res, next) => {
+    if (!req.actor) return next(new ValidationError('Missing actor'));
+    const q = getValidatedQuery<z.infer<typeof PaginationQuery>>(req);
+    const result = await c.useCases.getMessages.execute({
+      actor: req.actor,
+      chatId: req.params.chatId as ChatId,
+      ...q,
+    });
+    if (!result.ok) return next(result.error);
+    res.json(result.value);
+  });
 
-  r.post(
-    '/:chatId/messages',
-    validateBody(SendMessageRequestSchema),
-    async (req, res, next) => {
-      if (!req.actor) return next(new ValidationError('Missing actor'));
-      const body = req.body as z.infer<typeof SendMessageRequestSchema>;
-      const result = await c.useCases.sendMessage.execute({
-        actor: req.actor,
-        chatId: req.params.chatId as ChatId,
-        text: body.content,
-        ...(body.attachments && { attachments: body.attachments }),
-        ...(body.modelOverride && { modelOverride: body.modelOverride }),
-        ...(body.modeOverride && { modeOverride: body.modeOverride }),
-      });
-      if (!result.ok) return next(result.error);
-      res.status(201).json(result.value);
-    },
-  );
+  r.post('/:chatId/messages', validateBody(SendMessageRequestSchema), async (req, res, next) => {
+    if (!req.actor) return next(new ValidationError('Missing actor'));
+    const body = req.body as z.infer<typeof SendMessageRequestSchema>;
+    const result = await c.useCases.sendMessage.execute({
+      actor: req.actor,
+      chatId: req.params.chatId as ChatId,
+      text: body.content,
+      ...(body.attachments && { attachments: body.attachments }),
+      ...(body.modelOverride && { modelOverride: body.modelOverride }),
+      ...(body.modeOverride && { modeOverride: body.modeOverride }),
+    });
+    if (!result.ok) return next(result.error);
+    res.status(201).json(result.value);
+  });
 
   r.patch('/:chatId', validateBody(UpdateChatRequestSchema), async (req, res, next) => {
     if (!req.actor) return next(new ValidationError('Missing actor'));

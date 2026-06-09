@@ -1,13 +1,13 @@
-import {
-  err,
-  ok,
-  type AppError,
-  type Result,
-  toAppError,
-  type UserId,
-} from '@horizon/shared-utils';
 import { Chat } from '@horizon/domain';
 import type { ChatDto } from '@horizon/shared-types';
+import {
+  type AppError,
+  type Result,
+  type UserId,
+  err,
+  ok,
+  toAppError,
+} from '@horizon/shared-utils';
 import { chatToDto } from '../../mappers/chat.mapper.js';
 import type { ChatRepositoryPort } from '../../ports/chat.port.js';
 import type { EventBusPort } from '../../ports/event-bus.port.js';

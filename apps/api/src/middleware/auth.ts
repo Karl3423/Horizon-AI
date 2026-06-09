@@ -1,7 +1,7 @@
-import type { NextFunction, Request, Response } from 'express';
-import { UnauthorizedError } from '@horizon/shared-utils';
-import type { JwtTokenService } from '@horizon/auth';
 import type { Actor } from '@horizon/application';
+import type { JwtTokenService } from '@horizon/auth';
+import { UnauthorizedError } from '@horizon/shared-utils';
+import type { NextFunction, Request, Response } from 'express';
 
 declare module 'express-serve-static-core' {
   interface Request {

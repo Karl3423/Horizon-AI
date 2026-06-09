@@ -1,8 +1,8 @@
+import type { AIRouter } from '@horizon/ai-router';
 import type { MemoryRepositoryPort } from '@horizon/application';
 import type { MemoryType } from '@horizon/domain';
 import { Memory } from '@horizon/domain';
 import type { UserId } from '@horizon/shared-utils';
-import type { AIRouter } from '@horizon/ai-router';
 
 /**
  * High-level facade for writing memories. Embeds & stores in one call.

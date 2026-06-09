@@ -39,10 +39,7 @@ export async function collectAsync<T>(source: AsyncIterable<T>): Promise<T[]> {
   return out;
 }
 
-export async function* batchAsync<T>(
-  source: AsyncIterable<T>,
-  size: number,
-): AsyncIterable<T[]> {
+export async function* batchAsync<T>(source: AsyncIterable<T>, size: number): AsyncIterable<T[]> {
   let buf: T[] = [];
   for await (const item of source) {
     buf.push(item);

@@ -19,10 +19,7 @@ export class FileAgent {
           { role: 'system', content: PROMPTS.file },
           {
             role: 'user',
-            content:
-              `File: ${input.filename}\n` +
-              (input.question ? `Question: ${input.question}\n\n` : '') +
-              `Content (truncated):\n${input.content.slice(0, 50_000)}`,
+            content: `File: ${input.filename}\n${input.question ? `Question: ${input.question}\n\n` : ''}Content (truncated):\n${input.content.slice(0, 50_000)}`,
           },
         ],
         temperature: 0.2,

@@ -1,5 +1,5 @@
-import OpenAI from 'openai';
 import { UpstreamError } from '@horizon/shared-utils';
+import OpenAI from 'openai';
 import type {
   Capability,
   ChatMessage,
@@ -120,14 +120,20 @@ export class OpenAIProvider implements ModelProvider {
 
 function toOpenAIMessage(m: ChatMessage): OpenAI.Chat.ChatCompletionMessageParam {
   if (typeof m.content === 'string') {
-    return { role: m.role as 'system' | 'user' | 'assistant', content: m.content } as OpenAI.Chat.ChatCompletionMessageParam;
+    return {
+      role: m.role as 'system' | 'user' | 'assistant',
+      content: m.content,
+    } as OpenAI.Chat.ChatCompletionMessageParam;
   }
   return {
     role: m.role as 'user',
     content: m.content.map((p) =>
       p.type === 'text'
         ? { type: 'text' as const, text: p.text }
-        : { type: 'image_url' as const, image_url: { url: p.url, ...(p.detail && { detail: p.detail }) } },
+        : {
+            type: 'image_url' as const,
+            image_url: { url: p.url, ...(p.detail && { detail: p.detail }) },
+          },
     ),
   } as OpenAI.Chat.ChatCompletionMessageParam;
 }

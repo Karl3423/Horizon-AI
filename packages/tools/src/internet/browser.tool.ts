@@ -1,5 +1,6 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { assertEgressAllowed } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   url: z.string().url(),
@@ -29,13 +30,14 @@ export const BrowserTool = defineTool({
   sandboxProfile: 'web-browsing',
   permissions: ['sandbox.exec', 'network.egress', 'storage.write'],
   async execute(ctx, input) {
+    const target = assertEgressAllowed(input.url);
     if (!ctx.sandbox) throw new Error('No sandbox available');
     const script = `
 import { chromium } from 'playwright';
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
 try {
-  await page.goto(${JSON.stringify(input.url)}, { timeout: ${input.timeoutMs}, waitUntil: 'domcontentloaded' });
+  await page.goto(${JSON.stringify(target.toString())}, { timeout: ${input.timeoutMs}, waitUntil: 'domcontentloaded' });
   ${input.waitForSelector ? `await page.waitForSelector(${JSON.stringify(input.waitForSelector)}, { timeout: ${input.timeoutMs} });` : ''}
   const title = await page.title();
   const text = await page.evaluate(() => document.body.innerText);
@@ -63,7 +65,11 @@ try {
     let screenshotId: string | null = null;
     try {
       const png = await ctx.sandbox.readFile('screenshot.png');
-      const reg = await ctx.registerOutputFile({ name: 'screenshot.png', mime: 'image/png', body: png });
+      const reg = await ctx.registerOutputFile({
+        name: 'screenshot.png',
+        mime: 'image/png',
+        body: png,
+      });
       screenshotId = reg.fileId;
     } catch {
       /* ignore */

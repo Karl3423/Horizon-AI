@@ -1,5 +1,5 @@
-import type { Redis } from 'ioredis';
 import type { ChatId, UserId } from '@horizon/shared-utils';
+import type { Redis } from 'ioredis';
 
 const PREFIX = 'horizon:session:';
 const DEFAULT_TTL_SEC = 60 * 60 * 24; // 24h

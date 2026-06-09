@@ -1,5 +1,5 @@
-import type { Task } from '@horizon/domain';
 import type { LoggerPort } from '@horizon/application';
+import type { Task } from '@horizon/domain';
 import type { WorkspacePort } from '@horizon/tool-framework';
 import type { PlanExecutor } from './plan-executor.js';
 import type { WorkspaceFactory } from './workspace/workspace-port.js';
@@ -14,7 +14,10 @@ import type { WorkspaceRegistry } from './workspace/workspace-registry.js';
 export interface PlannerAdapter {
   plan(input: { task: Task; errorContext?: string }): Promise<{
     rationale: string;
-    steps: Array<{ description: string; toolCall?: { toolId: string; input: Record<string, unknown> } | null }>;
+    steps: Array<{
+      description: string;
+      toolCall?: { toolId: string; input: Record<string, unknown> } | null;
+    }>;
   }>;
 }
 
@@ -43,10 +46,7 @@ export interface OrchestratorDeps {
    * prior generated image for image-refinement follow-ups) into the new
    * workspace and to enrich `task.context` with the staged paths.
    */
-  readonly prestageWorkspace?: (
-    task: Task,
-    workspace: WorkspacePort,
-  ) => Promise<void>;
+  readonly prestageWorkspace?: (task: Task, workspace: WorkspacePort) => Promise<void>;
   /**
    * Called when a task completes successfully. Receives the workspace so
    * the worker can scan generated files and craft the final reply.
@@ -109,8 +109,7 @@ export class AgentOrchestrator {
       if (!result.ok && result.errorMessage === 'replan-requested') {
         const replan = await this.deps.planner.plan({
           task,
-          errorContext:
-            result.replanContext ?? 'previous plan was insufficient — please replan',
+          errorContext: result.replanContext ?? 'previous plan was insufficient — please replan',
         });
         task.setPlan(replan);
         await this.deps.saveTask(task);
@@ -135,11 +134,7 @@ export class AgentOrchestrator {
     }
   }
 
-  private async finalize(
-    task: Task,
-    result: unknown,
-    workspace: WorkspacePort,
-  ): Promise<void> {
+  private async finalize(task: Task, result: unknown, workspace: WorkspacePort): Promise<void> {
     task.transitionTo('validating');
     await this.deps.saveTask(task);
 
@@ -185,10 +180,7 @@ export class AgentOrchestrator {
       try {
         await this.deps.onTaskFailed(task, errorMessage);
       } catch (err) {
-        this.deps.logger.error(
-          { taskId: task.id, err: String(err) },
-          'onTaskFailed hook failed',
-        );
+        this.deps.logger.error({ taskId: task.id, err: String(err) }, 'onTaskFailed hook failed');
       }
     }
   }

@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   fileBase64: z.string(),
@@ -11,9 +11,7 @@ const Input = z.object({
 const Output = z.object({
   text: z.string(),
   language: z.string().nullable(),
-  segments: z
-    .array(z.object({ start: z.number(), end: z.number(), text: z.string() }))
-    .default([]),
+  segments: z.array(z.object({ start: z.number(), end: z.number(), text: z.string() })).default([]),
 });
 
 export const AudioTranscriptionTool = defineTool({
@@ -44,7 +42,11 @@ export const AudioTranscriptionTool = defineTool({
       throw new Error(`Whisper failed: ${res.stderr.slice(-400)}`);
     }
     const jsonName = `${input.fileName.replace(/\.[^.]+$/, '')}.json`;
-    let parsed: { text?: string; language?: string; segments?: Array<{ start: number; end: number; text: string }> } = {};
+    let parsed: {
+      text?: string;
+      language?: string;
+      segments?: Array<{ start: number; end: number; text: string }>;
+    } = {};
     try {
       const out = await ctx.sandbox.readFile(jsonName);
       parsed = JSON.parse(out.toString('utf8'));

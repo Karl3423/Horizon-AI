@@ -12,6 +12,7 @@
     "clean": "rm -rf dist .turbo *.tsbuildinfo"
   },
   "dependencies": {
+    "@horizon/ai-router": "workspace:*",
     "@horizon/domain": "workspace:*",
     "@horizon/shared-types": "workspace:*",
     "@horizon/shared-utils": "workspace:*"

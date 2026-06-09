@@ -1,8 +1,8 @@
-import { z } from 'zod';
+import { extname } from 'node:path';
+import type { AIRouter } from '@horizon/ai-router';
 import { defineTool } from '@horizon/tool-framework';
 import type { Tool } from '@horizon/tool-framework';
-import type { AIRouter } from '@horizon/ai-router';
-import { extname } from 'node:path';
+import { z } from 'zod';
 
 const StyleEnum = z.enum([
   'logo',
@@ -140,7 +140,9 @@ export function makeImageGenerationTool(aiRouter: AIRouter): Tool {
       const fmt = inferOutputFormat(input.outputPath);
       const background = input.background ?? presetBg;
 
-      let result;
+      let result:
+        | Awaited<ReturnType<typeof aiRouter.editImage>>
+        | Awaited<ReturnType<typeof aiRouter.generateImage>>;
       if (input.referenceImagePath) {
         // Refinement path: load reference bytes from the workspace and call
         // the images-edits endpoint so the model preserves composition.
@@ -171,7 +173,13 @@ export function makeImageGenerationTool(aiRouter: AIRouter): Tool {
           );
           result = await aiRouter.editImage({
             prompt: finalPrompt,
-            images: [{ bytes: refBytes, mime: refMime, filename: 'reference.' + (refMime.split('/')[1] ?? 'png') }],
+            images: [
+              {
+                bytes: refBytes,
+                mime: refMime,
+                filename: `reference.${refMime.split('/')[1] ?? 'png'}`,
+              },
+            ],
             size: input.size,
             quality: input.quality,
             n: input.n,
@@ -179,7 +187,10 @@ export function makeImageGenerationTool(aiRouter: AIRouter): Tool {
             ...(background && { background }),
           });
         } else {
-          ctx.log('system', `Generating ${input.n} image(s) (${input.style}, ${input.size}) — fallback text-to-image`);
+          ctx.log(
+            'system',
+            `Generating ${input.n} image(s) (${input.style}, ${input.size}) — fallback text-to-image`,
+          );
           result = await aiRouter.generateImage({
             prompt: finalPrompt,
             size: input.size,

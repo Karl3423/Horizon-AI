@@ -1,24 +1,29 @@
 'use client';
 
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import type { MessageDto, TaskDto } from '@horizon/shared-types';
 import { api } from '@/lib/api';
-import { Markdown } from './Markdown';
 import { cn } from '@/lib/utils';
+import type { MessageDto, TaskDto } from '@horizon/shared-types';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { CodeProjectCard } from '../code/CodeProjectCard';
 import {
   inferCodeProjectFromMessage,
   readCodeProject,
   synthesizeTaskFromMessage,
 } from '../code/types';
+import { Markdown } from './Markdown';
 
 type Part = MessageDto['content'][number];
 
 export function MessageBubble({ message, streaming }: { message: MessageDto; streaming?: string }) {
   const isUser = message.role === 'user';
   const text =
-    streaming ?? message.content.filter(isTextPart).map((p) => p.text).join('') ?? '';
+    streaming ??
+    message.content
+      .filter(isTextPart)
+      .map((p) => p.text)
+      .join('') ??
+    '';
   const fileParts = message.content.filter(isFilePart);
   const imageParts = message.content.filter(isImagePart);
 
@@ -131,8 +136,9 @@ function FileAttachment({
     setError(null);
     try {
       const file = await api.getFile(fileId, true);
-      const url = (file as unknown as { downloadUrl?: string; url?: string }).downloadUrl
-        ?? (file as unknown as { url?: string }).url;
+      const url =
+        (file as unknown as { downloadUrl?: string; url?: string }).downloadUrl ??
+        (file as unknown as { url?: string }).url;
       if (!url) throw new Error('No download URL returned');
       window.open(url, '_blank', 'noopener');
     } catch (e) {
@@ -174,8 +180,9 @@ function ImageAttachment({ fileId, mime }: { fileId: string; mime: string }) {
     setBusy(true);
     try {
       const file = await api.getFile(fileId, true);
-      const u = (file as unknown as { downloadUrl?: string; url?: string }).downloadUrl
-        ?? (file as unknown as { url?: string }).url;
+      const u =
+        (file as unknown as { downloadUrl?: string; url?: string }).downloadUrl ??
+        (file as unknown as { url?: string }).url;
       if (u) setUrl(u);
     } finally {
       setBusy(false);

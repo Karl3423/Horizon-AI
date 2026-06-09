@@ -1,27 +1,28 @@
-import {
-  err,
-  ForbiddenError,
-  NotFoundError,
-  ok,
-  type AppError,
-  type ChatId,
-  type Result,
-  type TaskId,
-  toAppError,
-  type UserId,
-} from '@horizon/shared-utils';
 import { MessageContent, Task } from '@horizon/domain';
 import type { MessageDto, TaskDto } from '@horizon/shared-types';
+import {
+  type AppError,
+  type ChatId,
+  ForbiddenError,
+  NotFoundError,
+  type Result,
+  type TaskId,
+  type UserId,
+  err,
+  ok,
+  toAppError,
+} from '@horizon/shared-utils';
 import { messageToDto } from '../../mappers/chat.mapper.js';
 import { taskToDto } from '../../mappers/task.mapper.js';
-import type { ChatRepositoryPort, MessageRepositoryPort } from '../../ports/chat.port.js';
-import type { TaskRepositoryPort } from '../../ports/task.port.js';
-import type { TaskQueuePort } from '../../ports/task-queue.port.js';
-import type { EventBusPort } from '../../ports/event-bus.port.js';
-import type { ChatLLMPort } from '../../ports/chat-llm.port.js';
-import type { ModeRouterPort } from '../../ports/mode-router.port.js';
 import { ChatPolicy } from '../../policies/chat.policy.js';
+import type { ChatLLMPort } from '../../ports/chat-llm.port.js';
+import type { ChatRepositoryPort, MessageRepositoryPort } from '../../ports/chat.port.js';
+import type { EventBusPort } from '../../ports/event-bus.port.js';
+import type { ModeRouterPort } from '../../ports/mode-router.port.js';
+import type { TaskQueuePort } from '../../ports/task-queue.port.js';
+import type { TaskRepositoryPort } from '../../ports/task.port.js';
 import type { Actor, UseCase } from '../../use-case.js';
+import { boundChatHistory, cappedReplyTokens } from './history-budget.js';
 
 export interface SendMessageInput {
   readonly actor: Actor;
@@ -74,10 +75,7 @@ export class SendMessageUseCase implements UseCase<SendMessageInput, SendMessage
       //  - code-project follow-up routing ("run it", "add a button" → task)
       const priorRecent = await this.messages.listForChat(chat.id, { limit: 6 });
       const priorImageContext = detectPriorImageContext(priorRecent);
-      const priorCodeContext = await detectPriorCodeProjectContext(
-        priorRecent,
-        this.tasks,
-      );
+      const priorCodeContext = await detectPriorCodeProjectContext(priorRecent, this.tasks);
 
       const userMsg = chat.addMessage({
         role: 'user',
@@ -147,9 +145,9 @@ export class SendMessageUseCase implements UseCase<SendMessageInput, SendMessage
             'You are Horizon, a helpful AI assistant. Reply concisely and conversationally. Match the language of the user.',
         };
         const llm = await this.chatLLM.complete({
-          messages: [sys, ...history],
+          messages: boundChatHistory([sys, ...history]),
           temperature: 0.7,
-          maxTokens: 600,
+          maxTokens: cappedReplyTokens(600),
         });
         const replyMsg = chat.addMessage({
           role: 'assistant',
@@ -237,13 +235,13 @@ interface PriorImageContext {
  * `MessageRepositoryPort.listForChat`).
  */
 function detectPriorImageContext(
-  messages: readonly { props: { role: string; content: { parts: readonly unknown[] }; taskId?: string | null } }[],
+  messages: readonly {
+    props: { role: string; content: { parts: readonly unknown[] }; taskId?: string | null };
+  }[],
 ): PriorImageContext | null {
   if (messages.length === 0) return null;
 
-  let lastAssistant:
-    | (typeof messages)[number]
-    | null = null;
+  let lastAssistant: (typeof messages)[number] | null = null;
   let lastAssistantIdx = -1;
   for (let i = messages.length - 1; i >= 0; i--) {
     if (messages[i]!.props.role === 'assistant') {
@@ -256,9 +254,7 @@ function detectPriorImageContext(
 
   const imagePart = lastAssistant.props.content.parts.find(
     (p): p is { type: 'image'; fileId: string; mime: string } =>
-      typeof p === 'object' &&
-      p != null &&
-      (p as { type?: unknown }).type === 'image',
+      typeof p === 'object' && p != null && (p as { type?: unknown }).type === 'image',
   );
   if (!imagePart) return null;
 
@@ -269,9 +265,7 @@ function detectPriorImageContext(
       const text = m.props.content.parts
         .filter(
           (p): p is { type: 'text'; text: string } =>
-            typeof p === 'object' &&
-            p != null &&
-            (p as { type?: unknown }).type === 'text',
+            typeof p === 'object' && p != null && (p as { type?: unknown }).type === 'text',
         )
         .map((p) => p.text)
         .join('')
@@ -363,5 +357,8 @@ function deriveAutoTitle(raw: string): string {
   if (collapsed.length === 0) return 'New chat';
   const MAX = 60;
   if (collapsed.length <= MAX) return collapsed.replace(/[.,;:!?]+$/, '');
-  return collapsed.slice(0, MAX).replace(/\s+\S*$/, '').replace(/[.,;:!?]+$/, '') + '…';
+  return `${collapsed
+    .slice(0, MAX)
+    .replace(/\s+\S*$/, '')
+    .replace(/[.,;:!?]+$/, '')}…`;
 }

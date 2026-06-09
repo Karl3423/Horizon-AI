@@ -1,6 +1,6 @@
 'use client';
 
-import type { TaskDto, StepDto } from '@horizon/shared-types';
+import type { StepDto, TaskDto } from '@horizon/shared-types';
 import { CheckCircle2, Circle, CircleX, Loader2 } from 'lucide-react';
 
 export function TaskTimeline({ task }: { task: TaskDto }) {
@@ -10,9 +10,7 @@ export function TaskTimeline({ task }: { task: TaskDto }) {
       {steps.map((s) => (
         <StepRow key={s.id} step={s} />
       ))}
-      {steps.length === 0 && (
-        <li className="text-xs text-muted-foreground">Planning…</li>
-      )}
+      {steps.length === 0 && <li className="text-xs text-muted-foreground">Planning…</li>}
     </ol>
   );
 }
@@ -23,12 +21,8 @@ function StepRow({ step }: { step: StepDto }) {
       <StatusIcon status={step.status} />
       <div className="flex-1 min-w-0">
         <div className="font-medium leading-tight">{step.description}</div>
-        {step.toolId && (
-          <div className="text-xs text-muted-foreground">tool: {step.toolId}</div>
-        )}
-        {step.errorMessage && (
-          <div className="text-xs text-red-500">{step.errorMessage}</div>
-        )}
+        {step.toolId && <div className="text-xs text-muted-foreground">tool: {step.toolId}</div>}
+        {step.errorMessage && <div className="text-xs text-red-500">{step.errorMessage}</div>}
       </div>
     </li>
   );

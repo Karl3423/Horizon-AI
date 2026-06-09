@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   fileBase64: z.string(),
@@ -24,14 +24,20 @@ export const AudioSeparationTool = defineTool({
   async execute(ctx, input) {
     if (!ctx.sandbox) throw new Error('No sandbox available');
     await ctx.sandbox.writeFile(input.fileName, Buffer.from(input.fileBase64, 'base64'));
-    const args = ['demucs', '-o', 'separated', ...(input.twoStems ? ['--two-stems', input.twoStems] : []), input.fileName];
+    const args = [
+      'demucs',
+      '-o',
+      'separated',
+      ...(input.twoStems ? ['--two-stems', input.twoStems] : []),
+      input.fileName,
+    ];
     ctx.log('system', `Running ${args.join(' ')}…`);
     const res = await ctx.sandbox.exec(args);
     if (res.exitCode !== 0) throw new Error(`Demucs failed: ${res.stderr.slice(-400)}`);
     const stems: Array<{ name: string; fileId: string; sizeBytes: number }> = [];
     const baseName = input.fileName.replace(/\.[^.]+$/, '');
     const candidates = input.twoStems
-      ? [input.twoStems, 'no_' + input.twoStems]
+      ? [input.twoStems, `no_${input.twoStems}`]
       : ['vocals', 'drums', 'bass', 'other'];
     for (const stem of candidates) {
       try {

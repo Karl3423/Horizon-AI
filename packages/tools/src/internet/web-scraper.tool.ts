@@ -1,11 +1,34 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { assertEgressAllowed } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   url: z.string().url(),
   selector: z.string().optional(),
   maxBytes: z.number().int().positive().max(5_000_000).default(2_000_000),
 });
+
+const MAX_REDIRECTS = 5;
+
+/** Fetch following redirects manually, re-validating every hop against the egress guard. */
+async function guardedScrapeFetch(rawUrl: string): Promise<{ res: Response; finalUrl: string }> {
+  let current = rawUrl;
+  for (let i = 0; i <= MAX_REDIRECTS; i++) {
+    const validated = assertEgressAllowed(current);
+    const res = await fetch(validated, {
+      headers: { 'User-Agent': 'HorizonAI/0.1 (+https://horizon.ai/bot)' },
+      redirect: 'manual',
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (!loc) return { res, finalUrl: current };
+      current = new URL(loc, validated).toString();
+      continue;
+    }
+    return { res, finalUrl: current };
+  }
+  throw new Error('Too many redirects');
+}
 
 const Output = z.object({
   url: z.string(),
@@ -27,10 +50,7 @@ export const WebScraperTool = defineTool({
   outputSchema: Output,
   permissions: ['network.egress'],
   async execute(_ctx, input) {
-    const res = await fetch(input.url, {
-      headers: { 'User-Agent': 'HorizonAI/0.1 (+https://horizon.ai/bot)' },
-      redirect: 'follow',
-    });
+    const { res } = await guardedScrapeFetch(input.url);
     const contentType = res.headers.get('content-type') ?? 'application/octet-stream';
     const reader = res.body?.getReader();
     if (!reader) {

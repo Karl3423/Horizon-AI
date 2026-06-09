@@ -1,7 +1,7 @@
-import { newFileId, newNanoId, type FileId, type UserId } from '@horizon/shared-utils';
+import { type FileId, type UserId, newFileId, newNanoId } from '@horizon/shared-utils';
+import { DomainError } from '../errors.js';
 import { AggregateRoot } from '../shared/aggregate-root.js';
 import { createDomainEvent } from '../shared/domain-event.js';
-import { DomainError } from '../errors.js';
 
 export interface FileProps {
   readonly ownerId: UserId;

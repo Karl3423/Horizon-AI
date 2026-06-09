@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   operation: z.enum(['recall', 'remember', 'forget']),
@@ -29,8 +29,14 @@ const Output = z.object({
 import type { UserId } from '@horizon/shared-utils';
 
 export interface MemoryToolDeps {
-  recall(input: { query: string; limit: number; userId: UserId }): Promise<Array<{ id: string; content: string; type: string; score: number }>>;
-  remember(input: { content: string; type: 'session' | 'chat' | 'task' | 'knowledge' | 'preference'; userId: UserId }): Promise<{ id: string }>;
+  recall(input: { query: string; limit: number; userId: UserId }): Promise<
+    Array<{ id: string; content: string; type: string; score: number }>
+  >;
+  remember(input: {
+    content: string;
+    type: 'session' | 'chat' | 'task' | 'knowledge' | 'preference';
+    userId: UserId;
+  }): Promise<{ id: string }>;
   forget(id: string): Promise<void>;
 }
 

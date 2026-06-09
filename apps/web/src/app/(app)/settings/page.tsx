@@ -1,7 +1,7 @@
 'use client';
 
-import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/Button';
+import { useTheme } from 'next-themes';
 
 export default function SettingsPage() {
   const { setTheme, theme } = useTheme();

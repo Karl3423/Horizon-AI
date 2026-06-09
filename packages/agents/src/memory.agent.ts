@@ -1,8 +1,8 @@
-import { z } from 'zod';
 import type { AIRouter } from '@horizon/ai-router';
-import type { MemoryService, RagPipeline } from '@horizon/memory';
 import type { MemoryType } from '@horizon/domain';
+import type { MemoryService, RagPipeline } from '@horizon/memory';
 import type { UserId } from '@horizon/shared-utils';
+import { z } from 'zod';
 import { PROMPTS } from './prompts.js';
 import { collectCompletion, tryParseJson } from './stream-utils.js';
 
@@ -19,7 +19,11 @@ export class MemoryAgent {
     private readonly rag: RagPipeline,
   ) {}
 
-  async store(input: { userId: UserId; content: string; metadata?: Record<string, unknown> }): Promise<{
+  async store(input: {
+    userId: UserId;
+    content: string;
+    metadata?: Record<string, unknown>;
+  }): Promise<{
     stored: boolean;
     type: MemoryType | null;
   }> {

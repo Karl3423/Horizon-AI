@@ -1,6 +1,6 @@
-import { z } from 'zod';
-import { stringify } from 'csv-stringify/sync';
 import { defineTool } from '@horizon/tool-framework';
+import { stringify } from 'csv-stringify/sync';
+import { z } from 'zod';
 
 const Input = z.object({
   outputPath: z.string().min(1).max(512).default('data.csv'),

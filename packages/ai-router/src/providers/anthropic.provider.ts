@@ -124,6 +124,6 @@ function toAnthropicMessage(m: ChatMessage): Anthropic.MessageParam {
             type: 'image' as const,
             source: { type: 'url', url: p.url },
           },
-    ) as Anthropic.ContentBlockParam[],
+    ) as Anthropic.MessageParam['content'],
   };
 }

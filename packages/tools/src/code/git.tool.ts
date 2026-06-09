@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   operation: z.enum(['clone', 'log', 'show', 'diff', 'ls-tree']),
@@ -19,7 +19,8 @@ const Output = z.object({
 export const GitTool = defineTool({
   id: 'code.git',
   name: 'Git',
-  description: 'Performs read-only Git operations (clone, log, show, diff, ls-tree) inside the sandbox.',
+  description:
+    'Performs read-only Git operations (clone, log, show, diff, ls-tree) inside the sandbox.',
   category: 'code',
   inputSchema: Input,
   outputSchema: Output,

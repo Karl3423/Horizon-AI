@@ -1,9 +1,9 @@
 'use client';
 
-import { Sun, Moon, LogOut } from 'lucide-react';
+import { api } from '@/lib/api';
+import { LogOut, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Button } from './ui/Button';
-import { api } from '@/lib/api';
 
 export function TopBar() {
   const { theme, setTheme, resolvedTheme } = useTheme();

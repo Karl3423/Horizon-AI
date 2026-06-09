@@ -1,6 +1,6 @@
-import { Queue, Worker, type JobsOptions, type Processor } from 'bullmq';
-import type { Redis } from 'ioredis';
 import type { TaskId } from '@horizon/shared-utils';
+import { type JobsOptions, type Processor, Queue, Worker } from 'bullmq';
+import type { Redis } from 'ioredis';
 
 export const QUEUE_NAMES = {
   agentTasks: 'agent-tasks',

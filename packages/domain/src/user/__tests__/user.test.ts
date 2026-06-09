@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { User } from '../user.js';
+import { describe, expect, it } from 'vitest';
 import { DomainError } from '../../errors.js';
+import { User } from '../user.js';
 
 describe('User aggregate', () => {
   it('lowercases email and starts as active', () => {

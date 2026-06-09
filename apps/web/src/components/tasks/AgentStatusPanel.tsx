@@ -1,7 +1,7 @@
 'use client';
 
-import type { TaskDto } from '@horizon/shared-types';
 import { cn } from '@/lib/utils';
+import type { TaskDto } from '@horizon/shared-types';
 
 const COLOR: Record<TaskDto['status'], string> = {
   pending: 'bg-zinc-400',
@@ -20,7 +20,8 @@ export function AgentStatusPanel({ task }: { task: TaskDto }) {
       <span className="font-medium capitalize">{task.status}</span>
       {task.plan && (
         <span className="text-muted-foreground">
-          · {task.plan.steps.filter((s) => s.status === 'succeeded').length}/{task.plan.steps.length} steps
+          · {task.plan.steps.filter((s) => s.status === 'succeeded').length}/
+          {task.plan.steps.length} steps
         </span>
       )}
     </div>

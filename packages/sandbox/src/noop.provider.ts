@@ -1,8 +1,8 @@
-import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { newSandboxId, type SandboxId } from '@horizon/shared-utils';
+import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { type SandboxId, newSandboxId } from '@horizon/shared-utils';
 import type {
   ExecOptions,
   ExecResult,
@@ -30,9 +30,7 @@ export class NoopSandboxProvider implements SandboxProvider {
   async createSandbox(spec: SandboxSpec): Promise<Sandbox> {
     const id = newSandboxId();
     const useTaskWs = Boolean(spec.taskWorkspaceDir);
-    const dir = useTaskWs
-      ? (spec.taskWorkspaceDir as string)
-      : path.join(this.workspaceRoot, id);
+    const dir = useTaskWs ? (spec.taskWorkspaceDir as string) : path.join(this.workspaceRoot, id);
     await mkdir(dir, { recursive: true });
     const sbx = new NoopSandbox(id, spec.profile, dir, spec.limits.timeoutMs, useTaskWs);
     this.sandboxes.set(id, sbx);
@@ -130,7 +128,7 @@ class NoopSandbox implements Sandbox {
 
   async *streamLogs(_signal?: AbortSignal): AsyncIterable<LogChunk> {
     // No-op: noop sandbox does not have a persistent log stream.
-    return;
+    yield* [];
   }
 
   async destroy(): Promise<void> {
@@ -160,7 +158,7 @@ function buildHostEnv(overrides?: Record<string, string>): NodeJS.ProcessEnv {
     if (!base.DEVELOPER_DIR || !existsSync(base.DEVELOPER_DIR)) {
       const detected = detectDeveloperDir();
       if (detected) base.DEVELOPER_DIR = detected;
-      else delete base.DEVELOPER_DIR;
+      else base.DEVELOPER_DIR = undefined;
     }
     const brewBins = ['/opt/homebrew/bin', '/usr/local/bin'].filter((p) => existsSync(p));
     if (brewBins.length > 0) {

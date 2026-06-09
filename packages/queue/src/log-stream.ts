@@ -1,5 +1,5 @@
-import type { Redis } from 'ioredis';
 import type { TaskId } from '@horizon/shared-utils';
+import type { Redis } from 'ioredis';
 
 /**
  * Live tool/agent log streaming via Redis Streams.

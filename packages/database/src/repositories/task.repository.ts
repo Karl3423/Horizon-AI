@@ -1,4 +1,4 @@
-import type { PrismaClient, Prisma } from '../client.js';
+import { Prisma, type PrismaClient } from '../client.js';
 
 type TaskStatus =
   | 'pending'
@@ -42,12 +42,16 @@ export class TaskRepository {
     });
   }
 
-  updateStatus(id: string, status: TaskStatus, extra: {
-    startedAt?: Date;
-    completedAt?: Date;
-    errorMessage?: string | null;
-    result?: Prisma.JsonValue | null;
-  } = {}) {
+  updateStatus(
+    id: string,
+    status: TaskStatus,
+    extra: {
+      startedAt?: Date;
+      completedAt?: Date;
+      errorMessage?: string | null;
+      result?: Prisma.JsonValue | null;
+    } = {},
+  ) {
     return this.prisma.task.update({
       where: { id },
       data: {
@@ -156,7 +160,7 @@ export class AgentExecutionRepository {
         taskId: data.taskId,
         agentType: data.agentType,
         input: data.input as Prisma.InputJsonValue,
-        output: data.output as Prisma.InputJsonValue | null,
+        output: data.output ? (data.output as Prisma.InputJsonValue) : Prisma.DbNull,
         durationMs: data.durationMs ?? null,
         tokensUsed: data.tokensUsed ?? null,
         costUsd: data.costUsd ?? null,

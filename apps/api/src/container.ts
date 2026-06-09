@@ -1,9 +1,16 @@
-import type { Config } from '@horizon/shared-config';
-import type { LoggerPort, ClockPort } from '@horizon/application';
+import { ModeRouter } from '@horizon/agents';
 import {
+  AIRouter,
+  AnthropicProvider,
+  MistralProvider,
+  OllamaProvider,
+  OpenAIProvider,
+} from '@horizon/ai-router';
+import type { ClockPort, LoggerPort } from '@horizon/application';
+import {
+  CancelTaskUseCase,
   CreateChatUseCase,
   CreateTaskUseCase,
-  CancelTaskUseCase,
   DeleteChatUseCase,
   FinalizeUploadUseCase,
   GetFileUseCase,
@@ -44,19 +51,12 @@ import {
   getRedis,
 } from '@horizon/queue';
 import type { AgentTaskJobData } from '@horizon/queue';
+import { type LivePreviewRegistry, RedisLivePreviewRegistry } from '@horizon/sandbox';
+import type { Config } from '@horizon/shared-config';
 import { S3FileStorage } from '@horizon/storage';
-import { ModeRouter } from '@horizon/agents';
-import { RedisLivePreviewRegistry, type LivePreviewRegistry } from '@horizon/sandbox';
-import {
-  AIRouter,
-  OpenAIProvider,
-  AnthropicProvider,
-  MistralProvider,
-  OllamaProvider,
-} from '@horizon/ai-router';
-import { createPinoLogger } from './logger.js';
 import { AIRouterChatLLMAdapter } from './adapters/chat-llm.adapter.js';
 import { ModeRouterAdapter } from './adapters/mode-router.adapter.js';
+import { createPinoLogger } from './logger.js';
 
 export interface Container {
   readonly config: Config;

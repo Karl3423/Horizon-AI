@@ -1,17 +1,17 @@
+import type { ChatDto } from '@horizon/shared-types';
 import {
-  err,
-  ForbiddenError,
-  NotFoundError,
-  ok,
   type AppError,
   type ChatId,
+  ForbiddenError,
+  NotFoundError,
   type Result,
+  err,
+  ok,
   toAppError,
 } from '@horizon/shared-utils';
-import type { ChatDto } from '@horizon/shared-types';
 import { chatToDto } from '../../mappers/chat.mapper.js';
-import type { ChatRepositoryPort } from '../../ports/chat.port.js';
 import { ChatPolicy } from '../../policies/chat.policy.js';
+import type { ChatRepositoryPort } from '../../ports/chat.port.js';
 import type { Actor, UseCase } from '../../use-case.js';
 
 export interface RenameChatInput {

@@ -22,7 +22,10 @@ export function rerank<T extends Rerankable>(query: string, items: readonly T[])
 }
 
 function tokenize(s: string): string[] {
-  return s.toLowerCase().split(/\W+/).filter((t) => t.length > 2);
+  return s
+    .toLowerCase()
+    .split(/\W+/)
+    .filter((t) => t.length > 2);
 }
 
 function countOverlap(a: string[], b: string[]): number {

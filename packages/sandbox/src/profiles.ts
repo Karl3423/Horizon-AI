@@ -26,7 +26,10 @@ export const PROFILES = {
     limits: { memoryMb: 4096, cpus: 2, pids: 256, tmpfsMb: 2048, timeoutMs: 300_000 },
     network: 'none',
   },
-} as const satisfies Record<string, Omit<SandboxSpec, 'baseImage' | 'env' | 'workspaceFiles' | 'labels'>>;
+} as const satisfies Record<
+  string,
+  Omit<SandboxSpec, 'baseImage' | 'env' | 'workspaceFiles' | 'labels'>
+>;
 
 export type ProfileName = keyof typeof PROFILES;
 

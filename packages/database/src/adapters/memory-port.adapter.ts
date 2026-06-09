@@ -1,7 +1,7 @@
 import type { MemoryRepositoryPort, MemorySearchResult } from '@horizon/application';
 import { Memory, type MemoryType } from '@horizon/domain';
 import type { MemoryId, UserId } from '@horizon/shared-utils';
-import type { Prisma, PrismaClient } from '../client.js';
+import { Prisma, type PrismaClient } from '../client.js';
 import { searchMemories, upsertMemoryEmbedding } from '../vector.js';
 
 export class MemoryPortAdapter implements MemoryRepositoryPort {
@@ -12,7 +12,7 @@ export class MemoryPortAdapter implements MemoryRepositoryPort {
       userId: memory.userId,
       type: memory.type,
       content: memory.content,
-      metadata: (memory.metadata ?? null) as Prisma.InputJsonValue | null,
+      metadata: memory.metadata ? (memory.metadata as Prisma.InputJsonValue) : Prisma.DbNull,
     };
     await this.prisma.memory.upsert({
       where: { id: memory.id },

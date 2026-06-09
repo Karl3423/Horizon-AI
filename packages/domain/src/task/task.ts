@@ -1,16 +1,10 @@
-import {
-  newNanoId,
-  newTaskId,
-  type ChatId,
-  type TaskId,
-  type UserId,
-} from '@horizon/shared-utils';
+import { type ChatId, type TaskId, type UserId, newNanoId, newTaskId } from '@horizon/shared-utils';
+import { DomainError } from '../errors.js';
 import { AggregateRoot } from '../shared/aggregate-root.js';
 import { createDomainEvent } from '../shared/domain-event.js';
-import { DomainError } from '../errors.js';
 import { Plan } from './plan.js';
+import { type TaskStatus, canTransition, isTerminal } from './status.js';
 import type { Step, ToolCall } from './step.js';
-import { canTransition, isTerminal, type TaskStatus } from './status.js';
 
 export type TaskMode = 'chat' | 'task';
 
@@ -173,9 +167,7 @@ export class Task extends AggregateRoot<TaskId> {
   transitionTo(next: TaskStatus): void {
     if (this.props.status === next) return;
     if (!canTransition(this.props.status, next)) {
-      throw new DomainError(
-        `Illegal status transition: ${this.props.status} → ${next}`,
-      );
+      throw new DomainError(`Illegal status transition: ${this.props.status} → ${next}`);
     }
     const prev = this.props.status;
     this.props.status = next;
@@ -240,10 +232,14 @@ export class Task extends AggregateRoot<TaskId> {
     if (opts && opts.warningMessage !== undefined) {
       this.props.warningMessage = opts.warningMessage;
     }
+    // Completion always passes through `validating` (the Validation Agent
+    // gate). Callers that complete straight from `running` are routed
+    // through it automatically.
+    if (this.props.status === 'running') {
+      this.transitionTo('validating');
+    }
     this.transitionTo('completed');
-    this.addEvent(
-      createDomainEvent('task.completed', this.id, { taskId: this.id }, newNanoId()),
-    );
+    this.addEvent(createDomainEvent('task.completed', this.id, { taskId: this.id }, newNanoId()));
   }
 
   setWarning(warning: string | null): void {
@@ -254,12 +250,7 @@ export class Task extends AggregateRoot<TaskId> {
     this.props.errorMessage = reason;
     this.transitionTo('failed');
     this.addEvent(
-      createDomainEvent(
-        'task.failed',
-        this.id,
-        { taskId: this.id, reason },
-        newNanoId(),
-      ),
+      createDomainEvent('task.failed', this.id, { taskId: this.id, reason }, newNanoId()),
     );
   }
 

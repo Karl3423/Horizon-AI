@@ -1,5 +1,11 @@
 import type { ChatRepositoryPort, MessageRepositoryPort } from '@horizon/application';
-import { Chat, Message, MessageContent, type MessageContentPart, type MessageRole } from '@horizon/domain';
+import {
+  Chat,
+  Message,
+  MessageContent,
+  type MessageContentPart,
+  type MessageRole,
+} from '@horizon/domain';
 import type { ChatId, MessageId, TaskId, UserId } from '@horizon/shared-utils';
 import type { Prisma, PrismaClient } from '../client.js';
 
@@ -11,7 +17,10 @@ export class ChatPortAdapter implements ChatRepositoryPort {
     return row ? toChat(row) : null;
   }
 
-  async listForUser(userId: UserId, opts: { limit?: number; cursor?: string } = {}): Promise<Chat[]> {
+  async listForUser(
+    userId: UserId,
+    opts: { limit?: number; cursor?: string } = {},
+  ): Promise<Chat[]> {
     const rows = await this.prisma.chat.findMany({
       where: { ownerId: userId },
       orderBy: [{ lastMessageAt: 'desc' }, { createdAt: 'desc' }],

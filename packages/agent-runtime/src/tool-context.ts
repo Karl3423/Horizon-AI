@@ -105,10 +105,7 @@ export function buildToolContext(args: BuildContextInput): ToolContext {
     },
     mergeTaskContext(patch) {
       if (!args.taskContextSink) return;
-      args.taskContextSink.patch = mergeTaskContextPatch(
-        args.taskContextSink.patch,
-        patch,
-      );
+      args.taskContextSink.patch = mergeTaskContextPatch(args.taskContextSink.patch, patch);
     },
     ...(args.livePreviewStarter && args.sandbox
       ? {
@@ -145,7 +142,14 @@ function mergeTaskContextPatch(
   const out: Record<string, unknown> = { ...left };
   for (const [k, v] of Object.entries(right)) {
     const prior = out[k];
-    if (prior && typeof prior === 'object' && !Array.isArray(prior) && v && typeof v === 'object' && !Array.isArray(v)) {
+    if (
+      prior &&
+      typeof prior === 'object' &&
+      !Array.isArray(prior) &&
+      v &&
+      typeof v === 'object' &&
+      !Array.isArray(v)
+    ) {
       out[k] = { ...(prior as Record<string, unknown>), ...(v as Record<string, unknown>) };
     } else {
       out[k] = v;

@@ -1,9 +1,9 @@
 'use client';
 
-import { use } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
 import { TaskPanel } from '@/components/tasks/TaskPanel';
+import { api } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { use } from 'react';
 
 export default function TaskPage({ params }: { params: Promise<{ taskId: string }> }) {
   const { taskId } = use(params);

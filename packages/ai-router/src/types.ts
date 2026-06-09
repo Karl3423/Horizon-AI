@@ -39,7 +39,12 @@ export interface CompletionRequest {
 
 export type CompletionChunk =
   | { readonly type: 'text'; readonly delta: string }
-  | { readonly type: 'tool_call'; readonly id: string; readonly name: string; readonly args: string }
+  | {
+      readonly type: 'tool_call';
+      readonly id: string;
+      readonly name: string;
+      readonly args: string;
+    }
   | {
       readonly type: 'done';
       readonly finishReason: 'stop' | 'length' | 'tool_calls' | 'content_filter' | 'error';

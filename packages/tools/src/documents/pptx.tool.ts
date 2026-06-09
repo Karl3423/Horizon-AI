@@ -1,11 +1,7 @@
-import { z } from 'zod';
-import pptxgen from 'pptxgenjs';
 import { defineTool } from '@horizon/tool-framework';
-import {
-  parseMarkdownToBlocks,
-  stripInlineMarkdown,
-  type DocBlock,
-} from './markdown-blocks.js';
+import pptxgen from 'pptxgenjs';
+import { z } from 'zod';
+import { type DocBlock, parseMarkdownToBlocks, stripInlineMarkdown } from './markdown-blocks.js';
 
 const SlideSchema = z.object({
   title: z.string(),
@@ -37,7 +33,10 @@ interface SlideData {
  * become bullet sub-headings; paragraphs become bullet lines; bullet lists
  * are appended directly. The first H1 becomes the title slide.
  */
-function blocksToSlides(blocks: DocBlock[], deckTitle?: string): { title?: string; slides: SlideData[] } {
+function blocksToSlides(
+  blocks: DocBlock[],
+  deckTitle?: string,
+): { title?: string; slides: SlideData[] } {
   const slides: SlideData[] = [];
   let current: SlideData | null = null;
   let titleFromDoc: string | undefined = deckTitle;
@@ -56,8 +55,12 @@ function blocksToSlides(blocks: DocBlock[], deckTitle?: string): { title?: strin
       continue;
     }
     if (b.type === 'heading' && (b.level === 2 || b.level === 3)) {
-      if (!current) current = { title: stripInlineMarkdown(b.text), bullets: [] };
-      else flush(), (current = { title: stripInlineMarkdown(b.text), bullets: [] });
+      if (!current) {
+        current = { title: stripInlineMarkdown(b.text), bullets: [] };
+      } else {
+        flush();
+        current = { title: stripInlineMarkdown(b.text), bullets: [] };
+      }
       continue;
     }
     if (!current) current = { title: titleFromDoc ?? 'Overview', bullets: [] };
@@ -110,7 +113,7 @@ export const CreatePptxTool = defineTool({
     const pres = new pptxgen();
     if (deckTitle) pres.title = deckTitle;
 
-    if (deckTitle && (slides[0]?.title !== deckTitle)) {
+    if (deckTitle && slides[0]?.title !== deckTitle) {
       const titleSlide = pres.addSlide();
       titleSlide.addText(deckTitle, {
         x: 0.5,

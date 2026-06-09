@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { createServer } from 'node:net';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   /** Entrypoint relative path. Defaults to `index.html`. */
@@ -8,7 +8,12 @@ const Input = z.object({
   /** Optional explicit port. When omitted, allocates a random free port in 5000–5999. */
   port: z.number().int().min(1024).max(65535).optional(),
   /** Idle TTL in milliseconds. Defaults to 30 minutes. */
-  ttlMs: z.number().int().positive().max(2 * 60 * 60 * 1000).optional(),
+  ttlMs: z
+    .number()
+    .int()
+    .positive()
+    .max(2 * 60 * 60 * 1000)
+    .optional(),
 });
 
 const Output = z.object({

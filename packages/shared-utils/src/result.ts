@@ -29,10 +29,8 @@ export const map = <T, U, E>(r: Result<T, E>, fn: (value: T) => U): Result<U, E>
 export const mapErr = <T, E, F>(r: Result<T, E>, fn: (error: E) => F): Result<T, F> =>
   r.ok ? r : err(fn(r.error));
 
-export const andThen = <T, U, E>(
-  r: Result<T, E>,
-  fn: (value: T) => Result<U, E>,
-): Result<U, E> => (r.ok ? fn(r.value) : r);
+export const andThen = <T, U, E>(r: Result<T, E>, fn: (value: T) => Result<U, E>): Result<U, E> =>
+  r.ok ? fn(r.value) : r;
 
 export const fromPromise = async <T, E = Error>(
   promise: Promise<T>,

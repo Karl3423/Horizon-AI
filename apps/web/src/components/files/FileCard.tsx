@@ -1,21 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent } from '@/components/ui/Card';
+import { api } from '@/lib/api';
+import type { FileDto } from '@horizon/shared-types';
 import {
-  File as FileIcon,
   Download,
-  Share2,
-  FileText,
-  Image as ImageIcon,
-  FileSpreadsheet,
-  Presentation,
   FileBox,
   FileCode,
+  File as FileIcon,
+  FileSpreadsheet,
+  FileText,
+  Image as ImageIcon,
+  Presentation,
+  Share2,
 } from 'lucide-react';
-import type { FileDto } from '@horizon/shared-types';
-import { Card, CardContent } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
-import { api } from '@/lib/api';
+import { useEffect, useState } from 'react';
 
 export function FileCard({ file }: { file: FileDto }) {
   const [downloading, setDownloading] = useState(false);
@@ -61,17 +61,14 @@ export function FileCard({ file }: { file: FileDto }) {
 
   return (
     <Card className="overflow-hidden">
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: preview thumbnail mirrors the download button below */}
       <div
         onClick={download}
         className="aspect-[4/3] w-full cursor-pointer bg-muted/50 flex items-center justify-center overflow-hidden"
       >
         {isImage && previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={previewUrl}
-            alt={file.name}
-            className="w-full h-full object-contain"
-          />
+          <img src={previewUrl} alt={file.name} className="w-full h-full object-contain" />
         ) : (
           <FileTypeIcon mime={file.mime} name={file.name} />
         )}
@@ -125,7 +122,9 @@ function FileTypeIcon({ mime, name }: { mime: string; name: string }) {
   )
     return <Presentation className={cls} />;
   if (ext === 'zip' || ext === 'tar' || ext === 'gz') return <FileBox className={cls} />;
-  if (['py', 'js', 'ts', 'tsx', 'jsx', 'rs', 'go', 'java', 'sh', 'json', 'yaml', 'yml'].includes(ext))
+  if (
+    ['py', 'js', 'ts', 'tsx', 'jsx', 'rs', 'go', 'java', 'sh', 'json', 'yaml', 'yml'].includes(ext)
+  )
     return <FileCode className={cls} />;
   return <FileIcon className={cls} />;
 }

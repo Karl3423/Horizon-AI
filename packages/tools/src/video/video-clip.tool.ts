@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   fileBase64: z.string(),
@@ -25,17 +25,26 @@ export const VideoClipTool = defineTool({
     if (!ctx.sandbox) throw new Error('No sandbox available');
     await ctx.sandbox.writeFile(input.inputName, Buffer.from(input.fileBase64, 'base64'));
     const args = [
-      'ffmpeg', '-y',
-      '-ss', String(input.startSec),
-      '-i', input.inputName,
-      '-t', String(input.durationSec),
-      '-c', 'copy',
+      'ffmpeg',
+      '-y',
+      '-ss',
+      String(input.startSec),
+      '-i',
+      input.inputName,
+      '-t',
+      String(input.durationSec),
+      '-c',
+      'copy',
       input.outputName,
     ];
     const res = await ctx.sandbox.exec(args);
     if (res.exitCode !== 0) throw new Error(`ffmpeg clip failed: ${res.stderr.slice(-400)}`);
     const buf = await ctx.sandbox.readFile(input.outputName);
-    const reg = await ctx.registerOutputFile({ name: input.outputName, mime: 'video/mp4', body: buf });
+    const reg = await ctx.registerOutputFile({
+      name: input.outputName,
+      mime: 'video/mp4',
+      body: buf,
+    });
     return { fileId: reg.fileId, sizeBytes: reg.sizeBytes, sha256: reg.sha256 };
   },
 });

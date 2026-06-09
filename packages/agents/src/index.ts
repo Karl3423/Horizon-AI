@@ -1,5 +1,7 @@
 export * from './agent.js';
 export * from './prompts.js';
+export * from './planner-prompt.js';
+export * from './history-compaction.js';
 export * from './stream-utils.js';
 export * from './planner.agent.js';
 export * from './research.agent.js';

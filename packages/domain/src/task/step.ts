@@ -1,4 +1,4 @@
-import { newStepId, type StepId, type TaskId } from '@horizon/shared-utils';
+import { type StepId, type TaskId, newStepId } from '@horizon/shared-utils';
 import type { StepStatus } from './status.js';
 
 export interface ToolCall {

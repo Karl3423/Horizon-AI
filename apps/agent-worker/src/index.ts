@@ -1,4 +1,7 @@
-import { loadConfig } from '@horizon/shared-config';
+import { createHash } from 'node:crypto';
+import { readFile as fsReadFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+import type { Readable } from 'node:stream';
 import {
   AgentOrchestrator,
   DefaultSelfHealingPolicy,
@@ -11,26 +14,23 @@ import {
 import { PlannerAgent, ValidationAgent } from '@horizon/agents';
 import {
   AIRouter,
-  OpenAIProvider,
-  OpenAIImagesProvider,
   AnthropicProvider,
   MistralProvider,
   OllamaProvider,
+  OpenAIImagesProvider,
+  OpenAIProvider,
 } from '@horizon/ai-router';
 import {
-  createPrisma,
-  disconnectPrisma,
-  TaskPortAdapter,
   FilePortAdapter,
   MessagePortAdapter,
+  TaskPortAdapter,
+  createPrisma,
+  disconnectPrisma,
 } from '@horizon/database';
 import { File as DomainFile, Message, MessageContent } from '@horizon/domain';
 import type { MessageContentPart } from '@horizon/domain';
-import type { ChatId, FileId } from '@horizon/shared-utils';
-import { createHash } from 'node:crypto';
-import { readFile as fsReadFile } from 'node:fs/promises';
-import { extname } from 'node:path';
-import type { Readable } from 'node:stream';
+import type { Task } from '@horizon/domain';
+import { createLogger } from '@horizon/observability';
 import {
   QUEUE_NAMES,
   RedisEventBus,
@@ -48,12 +48,17 @@ import {
   type Sandbox,
   type SandboxProvider,
 } from '@horizon/sandbox';
+import { loadConfig } from '@horizon/shared-config';
+import type { ChatId, FileId } from '@horizon/shared-utils';
+import { type TaskId, type UserId, newUserId } from '@horizon/shared-utils';
 import { S3FileStorage } from '@horizon/storage';
-import { ToolRegistry } from '@horizon/tool-framework';
+import { redactSecrets } from '@horizon/tool-framework';
 import { registerAllTools } from '@horizon/tools';
-import { createLogger } from '@horizon/observability';
-import { newUserId, type TaskId, type UserId } from '@horizon/shared-utils';
-import type { Task } from '@horizon/domain';
+import {
+  DEFAULT_GRANTED_PERMISSIONS,
+  PermissionedToolRegistry,
+} from './security/permissioned-registry.js';
+import { redactLogEvent } from './security/redacting-logger.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -87,7 +92,7 @@ async function main(): Promise<void> {
     imagesProvider: new OpenAIImagesProvider({ apiKey: config.OPENAI_API_KEY ?? '' }),
   });
 
-  const registry = new ToolRegistry();
+  const registry = new PermissionedToolRegistry(() => DEFAULT_GRANTED_PERMISSIONS);
   registerAllTools(registry, {
     ...(config.TAVILY_API_KEY && { tavilyApiKey: config.TAVILY_API_KEY }),
     ...(config.SERPER_API_KEY && { serperApiKey: config.SERPER_API_KEY }),
@@ -122,7 +127,9 @@ async function main(): Promise<void> {
   const workspaceRegistry = new WorkspaceRegistry();
 
   const eventPub = getRedis(config.REDIS_URL, config.REDIS_CACHE_DB);
-  const eventSub = getRedis(config.REDIS_URL, config.REDIS_CACHE_DB, { lazyConnect: false }).duplicate();
+  const eventSub = getRedis(config.REDIS_URL, config.REDIS_CACHE_DB, {
+    lazyConnect: false,
+  }).duplicate();
   await eventSub.connect().catch(() => {});
   const eventBus = new RedisEventBus(eventPub, eventSub);
 
@@ -132,7 +139,9 @@ async function main(): Promise<void> {
   const stepRunner = new StepRunner({
     registry,
     logger,
-    streamLogger: { append: (e) => logStream.append((e.stepId ?? 'unknown') as TaskId, e) },
+    streamLogger: {
+      append: (e) => logStream.append((e.stepId ?? 'unknown') as TaskId, redactLogEvent(e)),
+    },
     fileRegister: {
       async attachToTask() {
         /* no-op for now; we already attach via task_files association in saveTask */
@@ -162,7 +171,7 @@ async function main(): Promise<void> {
         ...(extra.chatId !== undefined && { chatId: extra.chatId }),
         stepId,
         logger,
-        streamLogger: { append: (e) => logStream.append(taskId, e) },
+        streamLogger: { append: (e) => logStream.append(taskId, redactLogEvent(e)) },
         storage,
         sandboxProvider,
         workspace,
@@ -234,12 +243,10 @@ async function main(): Promise<void> {
       // 1) Image-refinement: copy the previously generated image into the
       //    new workspace under `_prior/` so the planner can reference it
       //    via `referenceImagePath`.
-      const ctx = t.context as
-        | {
-            imageRefinement?: { priorImageFileId?: string; priorImageMime?: string };
-            codeProject?: { priorTaskId?: string };
-          }
-        | null;
+      const ctx = t.context as {
+        imageRefinement?: { priorImageFileId?: string; priorImageMime?: string };
+        codeProject?: { priorTaskId?: string };
+      } | null;
       const ref = ctx?.imageRefinement;
       if (ref?.priorImageFileId) {
         try {
@@ -481,11 +488,11 @@ async function main(): Promise<void> {
       if (!t.chatId) return;
       const text = [
         `I couldn't complete this task fully.`,
-        ``,
+        '',
         `Goal: ${t.goal}`,
-        `Reason: ${errorMessage}`,
-        ``,
-        `You can retry the request — often the next attempt succeeds with a fresh plan.`,
+        `Reason: ${redactSecrets(errorMessage)}`,
+        '',
+        'You can retry the request — often the next attempt succeeds with a fresh plan.',
       ].join('\n');
       const msg = Message.create({
         chatId: t.chatId as ChatId,
@@ -589,9 +596,7 @@ function buildFinalText(args: {
   // follow-ups ("run it" / "edit" / "open it") get a distinct headline.
   const code = readCodeProject(args.task);
   if (code) {
-    const sourceFiles = args.deliverables.filter(
-      (d) => !d.relPath.toLowerCase().endsWith('.zip'),
-    );
+    const sourceFiles = args.deliverables.filter((d) => !d.relPath.toLowerCase().endsWith('.zip'));
     const intent = inferCodeIntent(args.task);
     const lines: string[] = [];
     const isWebApp = code.kind === 'web';
@@ -599,7 +604,11 @@ function buildFinalText(args: {
     const fileCount = sourceFiles.length;
     const filesNoun = `${fileCount} file${fileCount === 1 ? '' : 's'}`;
 
-    if (isWebApp && hasLivePreview && (intent === 'scaffold' || intent === 'preview' || intent === 'run')) {
+    if (
+      isWebApp &&
+      hasLivePreview &&
+      (intent === 'scaffold' || intent === 'preview' || intent === 'run')
+    ) {
       lines.push(
         `**App ready.** [Open in new tab](${code.preview!.url}) — ${filesNoun}. Click **Open App** in the card to use it.`,
       );
@@ -607,32 +616,24 @@ function buildFinalText(args: {
       const editNote = code.lastEditInstruction
         ? `_${truncate(code.lastEditInstruction, 140)}_`
         : 'project updated';
-      lines.push(
-        `**Updated.** [Open in new tab](${code.preview!.url}) — ${editNote}.`,
-      );
+      lines.push(`**Updated.** [Open in new tab](${code.preview!.url}) — ${editNote}.`);
     } else if (intent === 'run') {
       const exec = code.executionOutput;
       const exitNote =
         exec && typeof exec.exitCode === 'number'
           ? exec.exitCode === 0
-            ? `(exit 0)`
+            ? '(exit 0)'
             : `(exit ${exec.exitCode})`
           : '';
-      lines.push(
-        `**Executed \`${code.entrypoint}\`** ${exitNote}. ${filesNoun}.`.trim(),
-      );
+      lines.push(`**Executed \`${code.entrypoint}\`** ${exitNote}. ${filesNoun}.`.trim());
     } else if (intent === 'preview' && hasLivePreview) {
       const minutes = code.preview!.expiresAt
         ? Math.max(
             1,
-            Math.round(
-              (new Date(code.preview!.expiresAt!).getTime() - Date.now()) / 60_000,
-            ),
+            Math.round((new Date(code.preview!.expiresAt!).getTime() - Date.now()) / 60_000),
           )
         : 30;
-      lines.push(
-        `**Preview live**: ${code.preview!.url} (expires in ${minutes} min).`,
-      );
+      lines.push(`**Preview live**: ${code.preview!.url} (expires in ${minutes} min).`);
     } else if (intent === 'edit') {
       const editNote = code.lastEditInstruction
         ? `Updated based on: _${truncate(code.lastEditInstruction, 140)}_.`
@@ -705,7 +706,7 @@ function summarizeMarkdown(md: string): string | null {
   if (buf.length > 0) paragraphs.push(buf.join(' '));
   const first = paragraphs.find((p) => p.length > 80) ?? paragraphs[0];
   if (!first) return null;
-  return first.length > 600 ? first.slice(0, 600).trimEnd() + '…' : first;
+  return first.length > 600 ? `${first.slice(0, 600).trimEnd()}…` : first;
 }
 
 function classifyDeliverableType(path: string): string {
@@ -825,7 +826,11 @@ function readCodeProject(task: Task): CodeProjectMeta | null {
   }
   if (r.preview && typeof r.preview === 'object') {
     const p = r.preview as Record<string, unknown>;
-    if (typeof p.previewId === 'string' && typeof p.url === 'string' && typeof p.port === 'number') {
+    if (
+      typeof p.previewId === 'string' &&
+      typeof p.url === 'string' &&
+      typeof p.port === 'number'
+    ) {
       (meta as { preview?: CodeProjectMeta['preview'] }).preview = {
         previewId: p.previewId,
         url: p.url,
@@ -874,12 +879,12 @@ function inferCodeIntent(task: Task): CodeIntent {
 function hasPriorCodeProject(task: Task): boolean {
   const ctx = task.context as { codeProject?: unknown } | null;
   const cp = ctx?.codeProject as Record<string, unknown> | undefined;
-  return Boolean(cp && typeof cp['priorTaskId'] === 'string');
+  return Boolean(cp && typeof cp.priorTaskId === 'string');
 }
 
 function truncate(s: string, n: number): string {
   if (s.length <= n) return s;
-  return s.slice(0, n).trimEnd() + '…';
+  return `${s.slice(0, n).trimEnd()}…`;
 }
 
 main().catch((err) => {

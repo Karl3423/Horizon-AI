@@ -1,6 +1,6 @@
-import { newMemoryId, type MemoryId, type UserId } from '@horizon/shared-utils';
-import { AggregateRoot } from '../shared/aggregate-root.js';
+import { type MemoryId, type UserId, newMemoryId } from '@horizon/shared-utils';
 import { DomainError } from '../errors.js';
+import { AggregateRoot } from '../shared/aggregate-root.js';
 
 export type MemoryType = 'session' | 'chat' | 'task' | 'knowledge' | 'preference';
 

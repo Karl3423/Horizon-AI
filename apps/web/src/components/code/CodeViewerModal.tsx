@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { X, FileCode } from 'lucide-react';
 import { api } from '@/lib/api';
+import { FileCode, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { CodeProjectDeliverable } from './types';
 import { formatBytes } from './types';
 
@@ -75,10 +75,12 @@ export function CodeViewerModal({
   const body = bodies[active];
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop dismiss; keyboard users use the Close button or Escape
     <div
       className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
       onClick={onClose}
     >
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: wrapper only stops click propagation */}
       <div
         className="bg-background border rounded-lg shadow-2xl w-full max-w-5xl h-[80vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}

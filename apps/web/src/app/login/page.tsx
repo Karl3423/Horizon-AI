@@ -1,14 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
 import { api } from '@/lib/api';
 import { refreshSocketAuth } from '@/lib/socket';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
@@ -40,9 +40,10 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={submit} className="grid gap-3">
-            <label className="grid gap-1.5 text-sm">
+            <label htmlFor="email" className="grid gap-1.5 text-sm">
               <span className="text-muted-foreground">Email</span>
               <Input
+                id="email"
                 type="email"
                 required
                 value={email}
@@ -50,9 +51,10 @@ export default function LoginPage() {
                 autoComplete="email"
               />
             </label>
-            <label className="grid gap-1.5 text-sm">
+            <label htmlFor="password" className="grid gap-1.5 text-sm">
               <span className="text-muted-foreground">Password</span>
               <Input
+                id="password"
                 type="password"
                 required
                 value={password}
@@ -73,5 +75,13 @@ export default function LoginPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

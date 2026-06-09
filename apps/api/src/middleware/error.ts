@@ -1,7 +1,7 @@
+import type { LoggerPort } from '@horizon/application';
+import { AppError, ValidationError } from '@horizon/shared-utils';
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
-import { AppError, ValidationError } from '@horizon/shared-utils';
-import type { LoggerPort } from '@horizon/application';
 
 export function errorHandler(logger: LoggerPort): ErrorRequestHandler {
   return (err, req, res, _next) => {

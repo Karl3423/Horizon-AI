@@ -1,7 +1,7 @@
-import { z } from 'zod';
 import type { AIRouter } from '@horizon/ai-router';
 import type { Task } from '@horizon/domain';
 import type { WorkspacePort } from '@horizon/tool-framework';
+import { z } from 'zod';
 import { PROMPTS } from './prompts.js';
 import { collectCompletion, tryParseJson } from './stream-utils.js';
 
@@ -34,10 +34,7 @@ export class ValidationAgent {
     // staged ourselves (e.g. `_prior/image.png` for image refinement) — those
     // are inputs to the task, not deliverables.
     const codeProject = readCodeProjectContext(input.task);
-    const filesSummary = await this.buildWorkspaceSummary(
-      input.workspace,
-      codeProject?.entrypoint,
-    );
+    const filesSummary = await this.buildWorkspaceSummary(input.workspace, codeProject?.entrypoint);
 
     if (input.workspace && filesSummary.totalDeliverables === 0) {
       return {
@@ -181,18 +178,14 @@ Return strict JSON {"status":"success"|"warning"|"failure","reason":"<one short 
     const files = entries.filter((e) => !e.isDir);
     const deliverables = files.filter((f) => !isStagedInput(f.path));
     const stagedInputs = files.filter((f) => isStagedInput(f.path));
-    const imageBytes = deliverables
-      .filter((f) => isImagePath(f.path))
-      .map((f) => f.sizeBytes);
+    const imageBytes = deliverables.filter((f) => isImagePath(f.path)).map((f) => f.sizeBytes);
     const allDeliverablesAreImages =
       deliverables.length > 0 && deliverables.every((f) => isImagePath(f.path));
     const largestImageBytes = imageBytes.length > 0 ? Math.max(...imageBytes) : 0;
     let codeEntrypointBytes: number | null = null;
     if (codeEntrypoint) {
       const norm = codeEntrypoint.replace(/^\.?\/+/, '').toLowerCase();
-      const match = deliverables.find(
-        (f) => f.path.replace(/^\.?\/+/, '').toLowerCase() === norm,
-      );
+      const match = deliverables.find((f) => f.path.replace(/^\.?\/+/, '').toLowerCase() === norm);
       codeEntrypointBytes = match ? match.sizeBytes : null;
     }
 
@@ -211,7 +204,9 @@ Return strict JSON {"status":"success"|"warning"|"failure","reason":"<one short 
     const SAMPLE_LIMIT = 5;
     for (const f of deliverables.slice(0, SAMPLE_LIMIT)) {
       if (looksBinary(f.path)) {
-        samples.push(`--- ${f.path} (binary, ${formatBytes(f.sizeBytes)}) ---\n[binary content omitted]`);
+        samples.push(
+          `--- ${f.path} (binary, ${formatBytes(f.sizeBytes)}) ---\n[binary content omitted]`,
+        );
         continue;
       }
       try {
@@ -269,16 +264,57 @@ function readCodeProjectContext(task: Task): CodeProjectContext | null {
 
 const IMAGE_GOAL_KEYWORDS = [
   // English
-  'image', 'picture', 'photo', 'photograph', 'logo', 'icon', 'poster',
-  'banner', 'illustration', 'drawing', 'painting', 'render', 'concept art',
-  'avatar', 'wallpaper', 'thumbnail', 'sticker', 'cover',
+  'image',
+  'picture',
+  'photo',
+  'photograph',
+  'logo',
+  'icon',
+  'poster',
+  'banner',
+  'illustration',
+  'drawing',
+  'painting',
+  'render',
+  'concept art',
+  'avatar',
+  'wallpaper',
+  'thumbnail',
+  'sticker',
+  'cover',
   // German
-  'bild', 'foto', 'fotografie', 'fotos', 'logo', 'icon', 'poster',
-  'illustration', 'zeichnung', 'gemälde', 'grafik', 'plakat', 'banner',
-  'flugzeug', 'fahrzeug', 'auto', 'tier', 'landschaft', 'porträt', 'portrait',
+  'bild',
+  'foto',
+  'fotografie',
+  'fotos',
+  'logo',
+  'icon',
+  'poster',
+  'illustration',
+  'zeichnung',
+  'gemälde',
+  'grafik',
+  'plakat',
+  'banner',
+  'flugzeug',
+  'fahrzeug',
+  'auto',
+  'tier',
+  'landschaft',
+  'porträt',
+  'portrait',
   // Refinement signals (any of these implies an image-shaped goal)
-  'realistic', 'photorealistic', 'realistisch', 'fotorealistisch', 'echtes', 'echte',
-  'cartoon', 'anime', 'sketch', 'aquarell', 'oil painting',
+  'realistic',
+  'photorealistic',
+  'realistisch',
+  'fotorealistisch',
+  'echtes',
+  'echte',
+  'cartoon',
+  'anime',
+  'sketch',
+  'aquarell',
+  'oil painting',
 ];
 
 function looksLikeImageGoal(goal: string): boolean {

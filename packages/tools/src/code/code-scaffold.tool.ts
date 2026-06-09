@@ -1,8 +1,8 @@
-import { z } from 'zod';
+import { type CodeProjectKind, CodingAgent, type ProjectFile } from '@horizon/agents';
+import type { AIRouter } from '@horizon/ai-router';
 import { defineTool } from '@horizon/tool-framework';
 import type { Tool } from '@horizon/tool-framework';
-import { CodingAgent, type CodeProjectKind, type ProjectFile } from '@horizon/agents';
-import type { AIRouter } from '@horizon/ai-router';
+import { z } from 'zod';
 
 const InputSchema = z.object({
   kind: z.enum(['python', 'node', 'web']),
@@ -58,11 +58,12 @@ export function makeCodeScaffoldTool(aiRouter: AIRouter): Tool {
     async execute(ctx, raw) {
       const input = raw as z.infer<typeof InputSchema>;
 
-      let project;
+      let project:
+        | Awaited<ReturnType<typeof agent.editProject>>
+        | Awaited<ReturnType<typeof agent.generateProject>>;
       if (input.editMode) {
         const currentFiles = await loadCurrentProjectFiles(ctx);
-        const fallbackEntrypoint =
-          input.entrypoint ?? guessEntrypoint(input.kind, currentFiles);
+        const fallbackEntrypoint = input.entrypoint ?? guessEntrypoint(input.kind, currentFiles);
         ctx.log(
           'system',
           `Editing ${input.kind} project (${currentFiles.length} files) — instruction: ${input.goal.slice(0, 120)}`,
@@ -77,10 +78,7 @@ export function makeCodeScaffoldTool(aiRouter: AIRouter): Tool {
           currentFiles,
         });
       } else {
-        ctx.log(
-          'system',
-          `Scaffolding ${input.kind} project for: ${input.goal.slice(0, 120)}`,
-        );
+        ctx.log('system', `Scaffolding ${input.kind} project for: ${input.goal.slice(0, 120)}`);
         project = await agent.generateProject({
           kind: input.kind as CodeProjectKind,
           goal: input.goal,
@@ -151,7 +149,10 @@ async function loadCurrentProjectFiles(ctx: {
   return out;
 }
 
-function guessEntrypoint(kind: 'python' | 'node' | 'web', files: ReadonlyArray<ProjectFile>): string {
+function guessEntrypoint(
+  kind: 'python' | 'node' | 'web',
+  files: ReadonlyArray<ProjectFile>,
+): string {
   const canonical = kind === 'python' ? 'main.py' : kind === 'node' ? 'app.js' : 'index.html';
   if (files.some((f) => f.path === canonical)) return canonical;
   // Fall back to first file matching the language extension.

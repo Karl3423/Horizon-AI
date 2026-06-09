@@ -13,7 +13,7 @@ import type {
   UploadInitResponse,
 } from '@horizon/shared-types';
 
-const BASE = (process.env.NEXT_PUBLIC_API_URL ?? '') + '/api/v1';
+const BASE = `${process.env.NEXT_PUBLIC_API_URL ?? ''}/api/v1`;
 
 let memToken: string | null = null;
 let memRefresh: string | null = null;
@@ -198,7 +198,9 @@ export const api = {
   async cancelTask(id: string) {
     return request<{ cancelled: true }>(`/tasks/${id}/cancel`, { method: 'POST' });
   },
-  async listFiles(opts?: { source?: 'all' | 'generated' | 'uploaded'; limit?: number }): Promise<FileDto[]> {
+  async listFiles(opts?: { source?: 'all' | 'generated' | 'uploaded'; limit?: number }): Promise<
+    FileDto[]
+  > {
     const params = new URLSearchParams();
     if (opts?.source) params.set('source', opts.source);
     if (opts?.limit) params.set('limit', String(opts.limit));

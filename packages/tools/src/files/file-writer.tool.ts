@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { defineTool } from '@horizon/tool-framework';
+import { z } from 'zod';
 
 const Input = z.object({
   fileName: z.string().min(1).max(255),
@@ -19,9 +19,10 @@ export const FileWriterTool = defineTool({
   outputSchema: Output,
   permissions: ['storage.write'],
   async execute(ctx, input) {
-    const buf = input.encoding === 'utf8'
-      ? Buffer.from(input.content, 'utf8')
-      : Buffer.from(input.content, 'base64');
+    const buf =
+      input.encoding === 'utf8'
+        ? Buffer.from(input.content, 'utf8')
+        : Buffer.from(input.content, 'base64');
     const reg = await ctx.registerOutputFile({
       name: input.fileName,
       mime: input.mime,

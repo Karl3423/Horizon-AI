@@ -1,8 +1,8 @@
+import { createServer } from 'node:http';
 import { loadConfig } from '@horizon/shared-config';
 import { createApp } from './app.js';
 import { createContainer } from './container.js';
 import { createWebsocketGateway } from './ws/gateway.js';
-import { createServer } from 'node:http';
 
 async function main(): Promise<void> {
   const config = loadConfig();

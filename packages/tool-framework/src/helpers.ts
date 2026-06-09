@@ -1,12 +1,9 @@
-import { z } from 'zod';
 import type { ToolCategory } from '@horizon/shared-types';
-import type { Tool, ToolContext } from './tool.js';
+import { z } from 'zod';
 import type { Permission } from './permissions.js';
+import type { Tool, ToolContext } from './tool.js';
 
-export interface DefineToolInput<
-  TIn extends z.ZodTypeAny,
-  TOut extends z.ZodTypeAny,
-> {
+export interface DefineToolInput<TIn extends z.ZodTypeAny, TOut extends z.ZodTypeAny> {
   readonly id: string;
   readonly name: string;
   readonly description: string;
@@ -24,10 +21,9 @@ export interface DefineToolInput<
  * Helper to define a strongly-typed tool. Wraps execute() with
  * schema validation on both input and output.
  */
-export function defineTool<
-  TIn extends z.ZodTypeAny,
-  TOut extends z.ZodTypeAny,
->(input: DefineToolInput<TIn, TOut>): Tool<z.infer<TIn>, z.infer<TOut>> {
+export function defineTool<TIn extends z.ZodTypeAny, TOut extends z.ZodTypeAny>(
+  input: DefineToolInput<TIn, TOut>,
+): Tool<z.infer<TIn>, z.infer<TOut>> {
   return {
     id: input.id,
     name: input.name,

@@ -1,6 +1,6 @@
-import type { Queue } from 'bullmq';
 import type { TaskQueuePort } from '@horizon/application';
 import type { TaskId } from '@horizon/shared-utils';
+import type { Queue } from 'bullmq';
 import type { AgentTaskJobData } from './queues.js';
 
 export class BullTaskQueueAdapter implements TaskQueuePort {

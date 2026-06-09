@@ -1,17 +1,17 @@
-import {
-  ConflictError,
-  err,
-  ok,
-  type AppError,
-  type Result,
-  toAppError,
-} from '@horizon/shared-utils';
 import { User } from '@horizon/domain';
 import type { UserDto } from '@horizon/shared-types';
+import {
+  type AppError,
+  ConflictError,
+  type Result,
+  err,
+  ok,
+  toAppError,
+} from '@horizon/shared-utils';
 import { userToDto } from '../../mappers/user.mapper.js';
-import type { UserRepositoryPort } from '../../ports/user.port.js';
-import type { PasswordHasherPort } from '../../ports/password.port.js';
 import type { EventBusPort } from '../../ports/event-bus.port.js';
+import type { PasswordHasherPort } from '../../ports/password.port.js';
+import type { UserRepositoryPort } from '../../ports/user.port.js';
 import type { UseCase } from '../../use-case.js';
 
 export interface RegisterInput {

@@ -1,4 +1,4 @@
-import type { Task, Step } from '@horizon/domain';
+import type { Step, Task } from '@horizon/domain';
 import type { PlanDto, StepDto, TaskDto } from '@horizon/shared-types';
 
 export function stepToDto(step: Step): StepDto {

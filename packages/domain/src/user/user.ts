@@ -1,7 +1,7 @@
-import { newUserId, type UserId } from '@horizon/shared-utils';
+import { type UserId, newUserId } from '@horizon/shared-utils';
+import { newNanoId } from '@horizon/shared-utils';
 import { AggregateRoot } from '../shared/aggregate-root.js';
 import { createDomainEvent } from '../shared/domain-event.js';
-import { newNanoId } from '@horizon/shared-utils';
 import { Email } from './email.js';
 import type { Role } from './role.js';
 

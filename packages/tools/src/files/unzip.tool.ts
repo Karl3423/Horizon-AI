@@ -1,12 +1,17 @@
-import { z } from 'zod';
-import unzipper from 'unzipper';
 import { defineTool } from '@horizon/tool-framework';
+import { DecompressionGuard } from '@horizon/tool-framework';
+import unzipper from 'unzipper';
+import { z } from 'zod';
 
-const Input = z.object({
-  archiveContentBase64: z.string(),
-  maxEntries: z.number().int().positive().max(2000).default(500),
-  maxBytesPerEntry: z.number().int().positive().max(50_000_000).default(5_000_000),
-});
+const Input = z
+  .object({
+    archiveContentBase64: z.string(),
+    maxEntries: z.number().int().positive().max(2000).default(500),
+    maxBytesPerEntry: z.number().int().positive().max(50_000_000).default(5_000_000),
+    maxTotalBytes: z.number().int().positive().max(2_000_000_000).default(200_000_000),
+    maxRatio: z.number().positive().max(10_000).default(200),
+  })
+  .strict();
 
 const Output = z.object({
   entries: z.array(
@@ -31,7 +36,20 @@ export const UnzipTool = defineTool({
   async execute(_ctx, input) {
     const buf = Buffer.from(input.archiveContentBase64, 'base64');
     const dir = await unzipper.Open.buffer(buf);
-    const entries: Array<{ path: string; sizeBytes: number; contentBase64: string | null; isDir: boolean }> = [];
+    const guard = new DecompressionGuard(
+      {
+        maxEntries: input.maxEntries,
+        maxTotalBytes: input.maxTotalBytes,
+        maxRatio: input.maxRatio,
+      },
+      buf.length,
+    );
+    const entries: Array<{
+      path: string;
+      sizeBytes: number;
+      contentBase64: string | null;
+      isDir: boolean;
+    }> = [];
     let truncated = false;
     for (let i = 0; i < dir.files.length; i++) {
       if (i >= input.maxEntries) {
@@ -45,6 +63,7 @@ export const UnzipTool = defineTool({
         continue;
       }
       const content = await f.buffer();
+      guard.addEntry(content.length, f.path);
       const clipped = content.subarray(0, input.maxBytesPerEntry);
       entries.push({
         path: f.path,

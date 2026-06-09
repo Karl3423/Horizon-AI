@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { TaskDto } from '@horizon/shared-types';
 import { api } from '@/lib/api';
+import type { TaskDto } from '@horizon/shared-types';
+import { useEffect, useState } from 'react';
+import { CodeProjectCard } from '../code/CodeProjectCard';
+import { readCodeProject } from '../code/types';
 import { AgentStatusPanel } from './AgentStatusPanel';
 import { TaskTimeline } from './TaskTimeline';
 import { ToolLogViewer } from './ToolLogViewer';
-import { CodeProjectCard } from '../code/CodeProjectCard';
-import { readCodeProject } from '../code/types';
 
 export function TaskPanel({ task }: { task: TaskDto }) {
   const deliverables = task.deliverables ?? [];
@@ -30,9 +30,7 @@ export function TaskPanel({ task }: { task: TaskDto }) {
 
       {codeProject && deliverables.length > 0 && (
         <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">
-            Project
-          </div>
+          <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Project</div>
           <CodeProjectCard task={task} meta={codeProject} />
         </div>
       )}
@@ -123,6 +121,7 @@ function DeliverableCard({
       <div className="overflow-hidden rounded-lg border bg-background/60">
         {previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
+          // biome-ignore lint/a11y/useKeyWithClickEvents: image click-to-open mirrors the download link
           <img
             src={previewUrl}
             alt={deliverable.relPath}

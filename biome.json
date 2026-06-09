@@ -15,7 +15,8 @@
       "**/coverage/**",
       "**/generated/**",
       "**/*.gen.ts",
-      "**/prisma/migrations/**"
+      "**/prisma/migrations/**",
+      "apps/web/src/app/globals.css"
     ]
   },
   "formatter": {

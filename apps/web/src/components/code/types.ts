@@ -47,7 +47,11 @@ export function readCodeProject(task: TaskDto | null | undefined): CodeProjectMe
   let preview: CodeProjectPreview | undefined;
   if (r.preview && typeof r.preview === 'object') {
     const p = r.preview as Record<string, unknown>;
-    if (typeof p.previewId === 'string' && typeof p.url === 'string' && typeof p.port === 'number') {
+    if (
+      typeof p.previewId === 'string' &&
+      typeof p.url === 'string' &&
+      typeof p.port === 'number'
+    ) {
       preview = {
         previewId: p.previewId,
         url: p.url,
@@ -79,9 +83,7 @@ export interface CodeProjectDeliverable {
  * Project source files = deliverables minus the auto-built `project.zip`
  * (and any other top-level archive). Used by the file list and viewers.
  */
-export function pickProjectFiles(
-  deliverables: ReadonlyArray<TaskDto['deliverables'][number]>,
-): {
+export function pickProjectFiles(deliverables: ReadonlyArray<TaskDto['deliverables'][number]>): {
   sources: ReadonlyArray<CodeProjectDeliverable>;
   archive: CodeProjectDeliverable | null;
 } {
@@ -132,7 +134,7 @@ type MessageFilePart = Extract<MessageDto['content'][number], { type: 'file' }>;
  * `CodingAgent` follows.
  */
 export function inferCodeProjectFromMessage(message: MessageDto): CodeProjectMeta | null {
-  const files = (message.content.filter((p) => p.type === 'file') as MessageFilePart[]);
+  const files = message.content.filter((p) => p.type === 'file') as MessageFilePart[];
   if (files.length === 0) return null;
   const hasArchive = files.some((f) => /\.zip$/i.test(f.name));
   if (!hasArchive) return null;
@@ -149,8 +151,7 @@ export function inferCodeProjectFromMessage(message: MessageDto): CodeProjectMet
     return { kind: 'web', entrypoint: ep.name };
   }
   if (has(/\.(m?js|cjs|ts)$/i)) {
-    const ep =
-      has(/^(main|index)\.(m?js|cjs|ts)$/i) ?? has(/\.(m?js|cjs|ts)$/i)!;
+    const ep = has(/^(main|index)\.(m?js|cjs|ts)$/i) ?? has(/\.(m?js|cjs|ts)$/i)!;
     return { kind: 'node', entrypoint: ep.name };
   }
   return null;
@@ -164,7 +165,7 @@ export function inferCodeProjectFromMessage(message: MessageDto): CodeProjectMet
  * other fields are filled with safe defaults.
  */
 export function synthesizeTaskFromMessage(message: MessageDto): TaskDto {
-  const files = (message.content.filter((p) => p.type === 'file') as MessageFilePart[]);
+  const files = message.content.filter((p) => p.type === 'file') as MessageFilePart[];
   const deliverables: TaskDto['deliverables'] = files.map((f) => ({
     type: /\.zip$/i.test(f.name) ? 'archive' : 'code',
     relPath: f.name,

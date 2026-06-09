@@ -1,5 +1,6 @@
+import type { EventBusPort } from '@horizon/application';
+import type { DomainEvent } from '@horizon/domain';
 import type { Redis } from 'ioredis';
-import type { DomainEvent, EventBusPort } from '@horizon/application';
 
 const CHANNEL_PREFIX = 'horizon:events:';
 

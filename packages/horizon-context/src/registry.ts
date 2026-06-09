@@ -41,7 +41,9 @@ export class HorizonContextRegistry {
     opts: { providers?: readonly string[] } = {},
   ): Promise<ContextItem[]> {
     const selected = opts.providers
-      ? opts.providers.map((id) => this.providers.get(id)).filter(Boolean) as HorizonContextProvider[]
+      ? (opts.providers
+          .map((id) => this.providers.get(id))
+          .filter(Boolean) as HorizonContextProvider[])
       : Array.from(this.providers.values());
 
     const ttl = this.opts.ttlMs ?? 30_000;
@@ -76,9 +78,7 @@ export class HorizonContextRegistry {
     };
     await Promise.all(Array.from({ length: Math.min(concurrency, selected.length) }, runOne));
 
-    return results
-      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
-      .slice(0, q.limit ?? 25);
+    return results.sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, q.limit ?? 25);
   }
 
   invalidate(userId?: UserId): void {

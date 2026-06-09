@@ -24,7 +24,6 @@ export class NoopVirusScanner implements VirusScanner {
  * Replace with a working client once a clamd is deployed.
  */
 export class ClamavStub implements VirusScanner {
-  constructor(_opts: { host: string; port: number }) {}
   async scan(): Promise<VirusScanResult> {
     return { clean: true, scanner: 'clamav-stub' };
   }

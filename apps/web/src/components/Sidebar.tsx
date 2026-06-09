@@ -1,30 +1,24 @@
 'use client';
 
-import Link from 'next/link';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { usePathname, useRouter } from 'next/navigation';
+import { api } from '@/lib/api';
+import { cn } from '@/lib/utils';
+import type { ChatDto } from '@horizon/shared-types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  MessageSquare,
-  Plus,
-  ListChecks,
-  Files,
-  Settings,
-  Pencil,
-  Trash2,
   Check,
+  Files,
+  ListChecks,
+  MessageSquare,
+  Pencil,
+  Plus,
+  Settings,
+  Trash2,
   X,
 } from 'lucide-react';
-import {
-  useState,
-  useRef,
-  useEffect,
-  type KeyboardEvent,
-  type MouseEvent,
-} from 'react';
-import type { ChatDto } from '@horizon/shared-types';
-import { api } from '@/lib/api';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react';
 import { Button } from './ui/Button';
-import { cn } from '@/lib/utils';
 
 export function Sidebar() {
   const pathname = usePathname();

@@ -1,12 +1,7 @@
-import {
-  newChatId,
-  newNanoId,
-  type ChatId,
-  type UserId,
-} from '@horizon/shared-utils';
+import { type ChatId, type UserId, newChatId, newNanoId } from '@horizon/shared-utils';
+import { DomainError } from '../errors.js';
 import { AggregateRoot } from '../shared/aggregate-root.js';
 import { createDomainEvent } from '../shared/domain-event.js';
-import { DomainError } from '../errors.js';
 import { Message, type MessageContent, type MessageRole } from './message.js';
 
 export interface ChatProps {

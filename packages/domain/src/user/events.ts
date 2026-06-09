@@ -1,5 +1,5 @@
-import type { DomainEvent } from '../shared/domain-event.js';
 import type { UserId } from '@horizon/shared-utils';
+import type { DomainEvent } from '../shared/domain-event.js';
 
 export type UserRegistered = DomainEvent<{
   userId: UserId;

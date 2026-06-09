@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { Redis } from 'ioredis';
 import type { SandboxId } from '@horizon/shared-utils';
+import type { Redis } from 'ioredis';
 
 /**
  * A long-lived sandbox attached to a running HTTP server (e.g. a static

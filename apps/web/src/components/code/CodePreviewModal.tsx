@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { X, Globe, RefreshCw, ExternalLink } from 'lucide-react';
 import { api, getAccessToken } from '@/lib/api';
+import { ExternalLink, Globe, RefreshCw, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CodeProjectDeliverable, CodeProjectPreview } from './types';
 
 interface FetchedFile {
@@ -54,6 +54,7 @@ export function CodePreviewModal({
   const [error, setError] = useState<string | null>(null);
   const [generation, setGeneration] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: generation is a manual reload trigger
   useEffect(() => {
     if (mode === 'live') {
       // Live mode loads directly via iframe src — no fetch needed.
@@ -78,8 +79,7 @@ export function CodePreviewModal({
                 if (!url) return null;
                 const r = await fetch(url);
                 const bytes = await r.arrayBuffer();
-                const mime =
-                  (meta as unknown as { mime?: string }).mime ?? guessMime(f.relPath);
+                const mime = (meta as unknown as { mime?: string }).mime ?? guessMime(f.relPath);
                 return { path: f.relPath, bytes, mime };
               } catch {
                 return null;
@@ -118,10 +118,12 @@ export function CodePreviewModal({
   }, [files, entrypoint, generation, mode]);
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop dismiss; keyboard users use the Close button or Escape
     <div
       className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
       onClick={onClose}
     >
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: wrapper only stops click propagation */}
       <div
         className="bg-background border rounded-lg shadow-2xl w-full max-w-6xl h-[85vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}

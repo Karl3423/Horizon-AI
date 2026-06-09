@@ -1,5 +1,5 @@
-import { Router } from 'express';
 import { LoginRequestSchema, RegisterRequestSchema } from '@horizon/shared-types';
+import { Router } from 'express';
 import { z } from 'zod';
 import type { Container } from '../container.js';
 import { validateBody } from '../middleware/validate.js';

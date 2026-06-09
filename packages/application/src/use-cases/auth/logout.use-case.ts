@@ -1,6 +1,6 @@
-import { err, ok, type AppError, type Result, toAppError } from '@horizon/shared-utils';
-import type { TokenServicePort } from '../../ports/token.port.js';
+import { type AppError, type Result, err, ok, toAppError } from '@horizon/shared-utils';
 import type { ClockPort } from '../../ports/clock.port.js';
+import type { TokenServicePort } from '../../ports/token.port.js';
 import type { UseCase } from '../../use-case.js';
 
 export interface LogoutInput {

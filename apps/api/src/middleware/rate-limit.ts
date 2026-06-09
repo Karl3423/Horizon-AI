@@ -1,6 +1,6 @@
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import { RedisStore } from 'rate-limit-redis';
 import type { Redis } from 'ioredis';
+import { type RedisReply, RedisStore } from 'rate-limit-redis';
 
 export function makeRateLimiter(opts: {
   redis: Redis;
@@ -16,7 +16,7 @@ export function makeRateLimiter(opts: {
     keyGenerator: (req) => req.actor?.userId ?? ipKeyGenerator(req.ip ?? '') ?? 'anon',
     store: new RedisStore({
       sendCommand: (...args: string[]) =>
-        opts.redis.call(...(args as unknown as [string, ...string[]])) as Promise<unknown>,
+        opts.redis.call(...(args as unknown as [string, ...string[]])) as Promise<RedisReply>,
       prefix: opts.prefix ?? 'horizon-ratelimit:',
     }),
   });

@@ -1,6 +1,6 @@
-import { z } from 'zod';
-import { createWorker, type WorkerOptions } from 'tesseract.js';
 import { defineTool } from '@horizon/tool-framework';
+import { type WorkerOptions, createWorker } from 'tesseract.js';
+import { z } from 'zod';
 
 const Input = z.object({
   fileBase64: z.string(),

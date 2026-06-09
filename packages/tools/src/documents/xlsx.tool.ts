@@ -1,6 +1,6 @@
-import { z } from 'zod';
-import ExcelJS from 'exceljs';
 import { defineTool } from '@horizon/tool-framework';
+import ExcelJS from 'exceljs';
+import { z } from 'zod';
 
 const CellValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
@@ -76,9 +76,7 @@ export const CreateExcelTool = defineTool({
     for (const s of input.sheets) {
       const ws = wb.addWorksheet(s.name);
 
-      const headers: string[] = s.columns
-        ? s.columns.map((c) => c.header)
-        : (s.headers ?? []);
+      const headers: string[] = s.columns ? s.columns.map((c) => c.header) : (s.headers ?? []);
       if (headers.length > 0) {
         ws.addRow(headers);
         ws.getRow(1).font = { bold: true };
@@ -103,10 +101,7 @@ export const CreateExcelTool = defineTool({
         const totalsRow: (string | { formula: string })[] = [];
         const totalsByCol = new Map<number, { formula: string; label?: string }>();
         for (const t of s.totals) totalsByCol.set(t.column, t);
-        const numCols = Math.max(
-          headers.length,
-          ...s.rows.map((r) => r.length),
-        );
+        const numCols = Math.max(headers.length, ...s.rows.map((r) => r.length));
         for (let i = 0; i < numCols; i++) {
           const t = totalsByCol.get(i);
           if (!t) {

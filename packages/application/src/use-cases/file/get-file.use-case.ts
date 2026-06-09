@@ -1,18 +1,18 @@
+import type { FileDto } from '@horizon/shared-types';
 import {
-  err,
-  ForbiddenError,
-  NotFoundError,
-  ok,
   type AppError,
   type FileId,
+  ForbiddenError,
+  NotFoundError,
   type Result,
+  err,
+  ok,
   toAppError,
 } from '@horizon/shared-utils';
-import type { FileDto } from '@horizon/shared-types';
 import { fileToDto } from '../../mappers/file.mapper.js';
+import { FilePolicy } from '../../policies/file.policy.js';
 import type { FileRepositoryPort } from '../../ports/file.port.js';
 import type { FileStoragePort } from '../../ports/storage.port.js';
-import { FilePolicy } from '../../policies/file.policy.js';
 import type { Actor, UseCase } from '../../use-case.js';
 
 export interface GetFileInput {
